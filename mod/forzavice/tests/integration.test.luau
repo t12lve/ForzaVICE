@@ -85,20 +85,20 @@ T.test("phone_clone_pool allocates FIFO, keeps Settings last resort, and release
 
     local c1, e1 = ClonePool.request({ key = "mod_a", name = "mod_a", label = "Mod A" })
     T.truthy(c1 ~= nil, e1)
-    T.truthy(c1.stock_id ~= 1, "Settings (0xA4FEB6F7) must not be picked first")
+    T.truthy(c1.stock_id ~= 2768156407, "Settings (0xA4FEB6F7) must not be picked first")
 
     -- Claim 8 more non-Settings slots
     for i = 2, 9 do
         local ci = ClonePool.request({ key = "mod_" .. i, name = "mod_" .. i, label = "Mod " .. i })
         T.truthy(ci ~= nil)
-        T.truthy(ci.stock_id ~= 1, "Settings must stay last resort until slot 10")
+        T.truthy(ci.stock_id ~= 2768156407, "Settings must stay last resort until slot 10")
     end
 
-    -- 10th claim must fall back to Settings (0xA4FEB6F7)
+    -- 10th claim must fall back to Settings (2768156407 / 0xA4FEB6F7)
     local last = ClonePool.request({ key = "mod_10", name = "mod_10", label = "Mod 10" })
     T.truthy(last ~= nil)
-    T.equal(last.stock_id, 1)
-    T.equal(last.label_hash, 0xA4FEB6F7)
+    T.equal(last.stock_id, 2768156407)
+    T.equal(last.label_hash, 1598778991)
 
     -- 11th fails cleanly
     local none, err = ClonePool.request({ key = "mod_11", name = "mod_11", label = "Mod 11" })
@@ -264,4 +264,17 @@ T.test("Hud.draw_phone_prompts renders cleanly in fr/en/ru and mid_progress unlo
         Hud.draw_phone_prompts(Engine.snapshot, { open = true, using_pad = false, has_adjust = false, has_select = true, home_active = false })
     end
     Engine.set_lang("fr")
+end)
+
+T.test("Juice.preload() warms all 20 Lumina WAV cues once cleanly without crashing", function()
+    local Juice = require("forzavice/juice")
+    local Engine = require("forzavice/scoring")
+    Engine.init()
+    Juice.init()
+    T.equal(#Juice.ALL_CUES, 20)
+    -- In offline host without real XAudio2 device, preload must complete safely and run only once
+    local n1 = Juice.preload(Engine.snapshot)
+    local n2 = Juice.preload(Engine.snapshot)
+    T.truthy(n1 >= 0)
+    T.equal(n2, 0)
 end)

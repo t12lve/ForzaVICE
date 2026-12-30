@@ -1,14 +1,23 @@
-# ForzaVICE v2.0.0
+# ForzaVICE v2.1.0
 
 Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pour **GTA VI** (solo hors ligne, via [VISE](https://github.com/letilav0/VISE)).
 
 *[English version → README.en.md](README.en.md)*
 
-## Nouveautés & Fonctionnalités v2.0
+## Nouveautés v2.1.0
+
+- **Correctif critique téléphone Horizon** : vrais IDs d'apps stock GTA VI 1.0.2.1 dans `phone_clone_pool.luau` (la tuile Horizon apparaît maintenant correctement dans la grille du téléphone 3D) et correction de l'offset d'événement UIEVENTS (`+8`) pour une ouverture et un retour fiables.
+- **Prouesses 2 roues & ATV/quads** : *Wheelie* (roue arrière), *Stoppie* (roue avant au freinage), *Backflip*, *Frontflip*, *360° Spin*.
+- **Prouesses aériennes (avions & hélicos)** : *Looping* (`2 000 pts`), *Barrel Roll / Vrille* (`2 500 pts`), *Vortex* (`2 500 pts`), *Piqué vertigineux / Power Dive* (`1 500 pts`). Les véhicules volants ne déclenchent plus de faux sauts *Air*.
+- **Préchargement audio (`Juice.preload()`)** : les 20 WAV Lumina (PCM 16-bit mono 44,1 kHz) sont amorcés dès le chargement du mod pour éliminer tout stuttering au premier son.
+
+## Fonctionnalités
 
 - **HUD Prouesses style Forza Horizon** : score flottant jaune Forza (`#F6DB12`), badge multiplicateur incliné (`×1.0 → ×5.0` / `×6.0`, jusqu'à `×10.0` / `×12.0` en *Chanson de Prouesse ×2*) avec liseré de décompte, **une seule capsule de prouesse affichée séquentiellement**, et icône *Chanson de Prouesse* animée en battement de cœur.
 - **10 langues idiomatiques** : `FR`, `EN`, `ES`, `DE`, `IT`, `PT`, `NL`, `PL`, `TR`, `RU` — sélectionnables directement via le menu cranté dans **Horizon → Réglages**.
 - **10 prouesses de base** : *Dérapage*, *Dérapage au frein à main*, *Frôlement*, *Carambolage*, *Saut*, *Vitesse*, *Aspiration*, *Pilotage propre*, *Dépassement*, *Vrille*.
+- **Prouesses 2 roues & ATV/quads (v2.1.0)** : *Wheelie*, *Stoppie*, *Backflip*, *Frontflip*, *360° Spin*.
+- **Prouesses aériennes (v2.1.0)** : *Looping* (`2 000 pts`), *Barrel Roll / Vrille* (`2 500 pts`), *Vortex* (`2 500 pts`), *Piqué vertigineux / Power Dive* (`1 500 pts`).
 - **6 combos composés** : *Coup de chance*, *Coup de côté*, *Casse-cou*, *Trou de souris*, *Kangourou*, *Burnout*.
 - **6 Atouts exigeants (double condition `ET` : total encaissé ET meilleure chaîne)** :
   | Atout | Total encaissé | Meilleure chaîne |
@@ -32,7 +41,7 @@ Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pou
 
 ### Option 1 — Installeur autonome (recommandé)
 1. Fermez le jeu.
-2. Lancez **`ForzaVICE-Setup-v2.0.0.exe`**.
+2. Lancez **`ForzaVICE-Setup-v2.1.0.exe`** (ou décompressez **`ForzaVICE-v2.1.0-Installer.zip`** depuis la [release v2.1.0](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0)).
 3. L'installeur détecte automatiquement :
    - le **dossier de votre lanceur** (`tequila.exe`),
    - la **zone d'installation de GTA VI** (`data\ttdb` / `game_scarlett_master.exe`), modifiable si besoin.

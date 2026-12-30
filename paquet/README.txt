@@ -1,5 +1,10 @@
-FORZAVICE v2.0.0
+FORZAVICE v2.1.0
 Forza Horizon-style Skill Chain & Multiplier HUD mod for GTA VI (offline story mode).
+
+WHAT'S NEW IN v2.1.0
+- Fixed the "Horizon" phone icon / tile: real GTA VI 1.0.2.1 stock IDs (Settings 2768156407 as last resort), dynamic home_apps/unlocked_apps learning, reliable opening via ACTION_OPEN and app_poll.
+- New 2-wheel & ATV skills: Wheelie, Stoppie, Backflip, Frontflip, 360° Spin; new plane & helicopter aerial skills: Loop, Vortex, Power Dive (plus Barrel Roll).
+- Audio preload: all 20 Lumina SFX WAV cues are warmed at load to remove first-play stutter.
 
 WHAT'S NEW IN v2.0.0
 - 10 idiomatic languages (FR, EN, ES, DE, IT, PT, NL, PL, TR, RU), selectable via stepped control in Horizon -> Settings.
@@ -13,7 +18,7 @@ WHAT'S NEW IN v2.0.0
 
 INSTALL
 Recommended (standalone wizard with smart VISE dependency detection):
-  Run ForzaVICE-Setup-v2.0.0.exe.
+  Run ForzaVICE-Setup-v2.1.0.exe.
   It auto-detects both your launcher (tequila.exe) and your GTA VI game folder,
   pre-checks only missing VISE dependencies, and leaves existing configs intact.
 

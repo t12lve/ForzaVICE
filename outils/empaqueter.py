@@ -1,11 +1,11 @@
-"""Empaquete ForzaVICE v2.0.0 dans dist/ :
+"""Empaquete ForzaVICE v2.1.0 dans dist/ :
   - dist/ForzaVICE.zip              (pack mod portable < 1,95 Mo, SANS binaires VISE)
   - dist/ForzaVICE-Setup-v<V>.exe   (installeur Inno Setup 6 autonome avec deps VISE propres)
   - dist/ForzaVICE-v<V>-Installer.zip (pour les hebergeurs)
   - dist/SHA256SUMS.txt
 
 Usage:
-  python outils/empaqueter.py [--dry-run] [--version 2.0.0] [--vise-dir <chemin>]
+  python outils/empaqueter.py [--dry-run] [--version 2.1.0] [--vise-dir <chemin>]
 """
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_VERSION = "2.0.0"
+DEFAULT_VERSION = "2.1.0"
 DEFAULT_VISE_DIR = Path(os.environ.get("VISE_RUNTIME_DIR", r"D:\Kiffeur\runtime\native"))
 ISCC_FALLBACK = Path(r"C:\Users\t12lve\AppData\Local\Programs\Inno Setup 6\ISCC.exe")
 
@@ -153,7 +153,7 @@ def print_zip_breakdown(zip_path: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true", help="Stage deps & images without requiring ISCC/mod completion")
-    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version string (default: 2.0.0)")
+    ap.add_argument("--version", default=DEFAULT_VERSION, help="Release version string (default: 2.1.0)")
     ap.add_argument("--vise-dir", type=Path, default=DEFAULT_VISE_DIR)
     args = ap.parse_args()
 

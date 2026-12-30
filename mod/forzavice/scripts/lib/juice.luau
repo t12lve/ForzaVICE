@@ -19,9 +19,17 @@ local SUBTLE_CUES = {
     drift_tick = true,
 }
 
+Juice.ALL_CUES = {
+    "tier1", "tier2", "tier3", "tier4",
+    "nearmiss", "mult_up", "bank", "record", "break",
+    "shield_save", "skillsong", "toggle_on", "toggle_off",
+    "ui_focus", "ui_step", "ui_tab", "ui_toggle_on", "ui_toggle_off", "ui_back", "drift_tick",
+}
+
 local active_ids: { number } = {}
 local last_rumble_at = -1.0
 local elapsed_s = 0.0
+local preloaded_once = false
 
 local function prune_voices()
     if type(vise.audio) ~= "table" or type(vise.audio.playing) ~= "function" then
@@ -46,6 +54,47 @@ function Juice.init()
     table.clear(active_ids)
     elapsed_s = 0.0
     last_rumble_at = -1.0
+    preloaded_once = false
+end
+
+-- Warms up XAudio2 (xaudio2_9.dll), audio device, and OS WAV page cache at mod load
+-- to eliminate first-play stuttering in gameplay.
+function Juice.preload(snap: any?): number
+    if preloaded_once then
+        return 0
+    end
+    preloaded_once = true
+    if type(vise) ~= "table" or type(vise.audio) ~= "table" then
+        return 0
+    end
+    local cx = if type(snap) == "table" and type(snap.cam) == "table" then (snap.cam.x or 0) else 0
+    local cy = if type(snap) == "table" and type(snap.cam) == "table" then (snap.cam.y or 0) else 0
+    local cz = if type(snap) == "table" and type(snap.cam) == "table" then (snap.cam.z or 0) else 0
+    local warmed = 0
+    for i = 1, #Juice.ALL_CUES do
+        local path = SFX_DIR .. Juice.ALL_CUES[i] .. ".wav"
+        if type(vise.audio.preload) == "function" then
+            local ok = pcall(vise.audio.preload, path)
+            if ok then
+                warmed += 1
+            end
+        elseif type(vise.audio.play_at) == "function" then
+            -- Use near-zero non-zero volume so spatial_audio.cpp initializes XAudio2 & reads/parses the WAV,
+            -- then immediately stop the silent voice.
+            local ok, id = pcall(vise.audio.play_at, path, cx, cy, cz, {
+                near = 5.0,
+                far = 60.0,
+                volume = 0.0001,
+            })
+            if ok and type(id) == "number" and id ~= 0 then
+                if type(vise.audio.stop) == "function" then
+                    pcall(vise.audio.stop, id)
+                end
+                warmed += 1
+            end
+        end
+    end
+    return warmed
 end
 
 function Juice.default_volume(): number

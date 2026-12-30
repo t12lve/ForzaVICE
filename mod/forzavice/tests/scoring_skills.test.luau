@@ -716,3 +716,194 @@ T.test("cycle_lang wraps all 10 langs, cycle_sfx_vol steps 7 crans, subtle_sfx g
     T.equal(Engine.toggle_subtle_sfx(), true)
     T.equal(Engine.drain_ui_sfx()[1], "ui_toggle_on")
 end)
+
+-- ---------------------------------------------------------------------------
+-- 13. Wheelie (2-wheelers & ATV) and Aerobatics (Looping & Vortex)
+-- ---------------------------------------------------------------------------
+T.test("Wheelie awards on bike and ATV only; not on standard cars", function()
+    Engine.test_reset(true)
+    local function wheelie_sample(is_bike: boolean, is_quad: boolean)
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_bike = is_bike
+        s.is_quad = is_quad
+        s.kmh = 72.0
+        s.vy_local = 20.0
+        s.rot_x = 0.52 -- ~30 deg nose up
+        s.height_above_ground = 0.35
+        s.on_all_wheels = false
+        return s
+    end
+
+    -- Standard car: never triggers wheelie
+    for _ = 1, 25 do
+        Engine.step_sample(wheelie_sample(false, false), 0.1)
+    end
+    T.equal(Engine.snapshot.stats.skills_count["wheelie"] or 0, 0)
+
+    -- 2-wheeler bike: triggers wheelie milestones
+    Engine.test_reset(true)
+    for _ = 1, 20 do
+        Engine.step_sample(wheelie_sample(true, false), 0.1)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["wheelie"] or 0) >= 1)
+
+    -- ATV / Quadbike: triggers wheelie milestones
+    Engine.test_reset(true)
+    for _ = 1, 20 do
+        Engine.step_sample(wheelie_sample(false, true), 0.1)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["wheelie"] or 0) >= 1)
+
+    -- Front wheelie / Stoppie (nose down, pitch < 0) on bike and ATV
+    Engine.test_reset(true)
+    for _ = 1, 20 do
+        local s = wheelie_sample(true, false)
+        s.rot_x = -0.52 -- ~-30 deg nose down (braking stoppie)
+        Engine.step_sample(s, 0.1)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["stoppie"] or 0) >= 1)
+    T.equal(Engine.snapshot.stats.skills_count["wheelie"] or 0, 0)
+end)
+
+T.test("Looping and Vortex award on plane/heli; planes skip ground-jump air", function()
+    Engine.test_reset(true)
+
+    -- Plane full pitch loop (360 deg over 2.0 s) + no fake ground-jump air on landing
+    for _ = 1, 40 do
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_plane = true
+        s.in_air = true
+        s.height_above_ground = 45.0
+        s.kmh = 220.0
+        s.rot_vel_x = math.pi -- 180 deg/s
+        Engine.step_sample(s, 0.055)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["looping"] or 0) >= 1)
+
+    -- Landing plane must NOT trigger fake ground-jump air
+    local land = Telemetry.empty_sample()
+    land.valid = true
+    land.in_vehicle = true
+    land.is_plane = true
+    land.in_air = false
+    land.height_above_ground = 0.0
+    land.kmh = 160.0
+    Engine.step_sample(land, 0.05)
+    T.equal(Engine.snapshot.stats.skills_count["air"] or 0, 0)
+
+    -- Plane corkscrew vortex (roll + yaw)
+    Engine.test_reset(true)
+    for _ = 1, 50 do
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_plane = true
+        s.in_air = true
+        s.height_above_ground = 60.0
+        s.kmh = 240.0
+        s.rot_vel_y = 2.6 -- ~149 deg/s roll
+        s.rot_vel_z = 2.2 -- ~126 deg/s yaw
+        Engine.step_sample(s, 0.05)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["vortex"] or 0) >= 1)
+
+    -- Helicopter tornado vortex (rapid yaw spin)
+    Engine.test_reset(true)
+    for _ = 1, 60 do
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_heli = true
+        s.in_air = true
+        s.height_above_ground = 50.0
+        s.kmh = 55.0
+        s.rot_vel_z = 3.0 -- ~172 deg/s yaw
+        Engine.step_sample(s, 0.05)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["vortex"] or 0) >= 1)
+
+    -- Plane aerial Barrel Roll (pure roll >= 310 deg, low yaw)
+    Engine.test_reset(true)
+    for _ = 1, 45 do
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_plane = true
+        s.in_air = true
+        s.height_above_ground = 55.0
+        s.kmh = 230.0
+        s.rot_vel_y = math.pi -- 180 deg/s roll
+        s.rot_vel_z = 0.0
+        Engine.step_sample(s, 0.05)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["barrel"] or 0) >= 1)
+
+    -- Verify 10 languages have non-empty labels for all new stunts
+    for _, lang in Words.supported_langs() do
+        for _, sk in { "wheelie", "stoppie", "looping", "vortex", "backflip", "frontflip", "spin360", "power_dive" } do
+            local lbl = Words.skill_name(lang, sk)
+            T.truthy(type(lbl) == "string" and #lbl > 0, lang .. "." .. sk)
+        end
+    end
+end)
+
+-- ---------------------------------------------------------------------------
+-- 14. Bike/ATV Backflip, Frontflip, 360 Spin & Aircraft Power Dive
+-- ---------------------------------------------------------------------------
+T.test("Backflip, Frontflip and 360 Spin award on bike/ATV landings; Power Dive awards in flight", function()
+    local function run_bike_flip(rvx: number, rvz: number)
+        Engine.test_reset(true)
+        for _ = 1, 22 do
+            local s = Telemetry.empty_sample()
+            s.valid = true
+            s.in_vehicle = true
+            s.is_bike = true
+            s.in_air = true
+            s.height_above_ground = 4.0
+            s.kmh = 80.0
+            s.rot_vel_x = rvx
+            s.rot_vel_z = rvz
+            Engine.step_sample(s, 0.1)
+        end
+        local land = Telemetry.empty_sample()
+        land.valid = true
+        land.in_vehicle = true
+        land.is_bike = true
+        land.in_air = false
+        land.height_above_ground = 0.1
+        land.kmh = 75.0
+        Engine.step_sample(land, 0.05)
+    end
+
+    -- Backflip (+pitch)
+    run_bike_flip(math.pi, 0.0)
+    T.truthy((Engine.snapshot.stats.skills_count["backflip"] or 0) >= 1)
+
+    -- Frontflip (-pitch)
+    run_bike_flip(-math.pi, 0.0)
+    T.truthy((Engine.snapshot.stats.skills_count["frontflip"] or 0) >= 1)
+
+    -- 360 Spin (yaw)
+    run_bike_flip(0.0, math.pi)
+    T.truthy((Engine.snapshot.stats.skills_count["spin360"] or 0) >= 1)
+
+    -- Plane steep Power Dive
+    Engine.test_reset(true)
+    for _ = 1, 25 do
+        local s = Telemetry.empty_sample()
+        s.valid = true
+        s.in_vehicle = true
+        s.is_plane = true
+        s.in_air = true
+        s.height_above_ground = 80.0
+        s.kmh = 260.0
+        s.rot_x = -0.85 -- ~-49 deg nose down
+        s.vz_world = -32.0
+        Engine.step_sample(s, 0.05)
+    end
+    T.truthy((Engine.snapshot.stats.skills_count["power_dive"] or 0) >= 1)
+end)

@@ -51,6 +51,10 @@ export type Sample = {
     ped: string?,
     veh: string?,
     veh_name: string,
+    is_bike: boolean,
+    is_quad: boolean,
+    is_plane: boolean,
+    is_heli: boolean,
     x: number,
     y: number,
     z: number,
@@ -114,6 +118,7 @@ local cached_nearby: { NearbyVehicle } = {}
 local dim_cache: { [string]: { half_len: number, half_wid: number } } = {}
 local dim_cache_count = 0
 local model_name_cache: { [string]: string } = {}
+local veh_type_cache: { [string]: { is_bike: boolean, is_quad: boolean, is_plane: boolean, is_heli: boolean } } = {}
 
 -- Reusable scratch buffers for pointer-out natives (zero per-tick allocation)
 local buf_col_ent = buffer.create(16)
@@ -342,6 +347,58 @@ local function read_vehicle_name(veh: string): string
     return label
 end
 
+local function read_vehicle_type(veh: string, ped: string?): (boolean, boolean, boolean, boolean)
+    local ok_m, model_hex = pcall(vise.native.call, "ENTITY::GET_ENTITY_MODEL", "h->u64", veh)
+    if ok_m and type(model_hex) == "string" then
+        local cached = veh_type_cache[model_hex]
+        if cached ~= nil then
+            return cached.is_bike, cached.is_quad, cached.is_plane, cached.is_heli
+        end
+        local is_bike = false
+        local is_quad = false
+        local is_plane = false
+        local is_heli = false
+
+        local ok_bk, v_bk = call_bool("VEHICLE::IS_THIS_MODEL_A_BIKE", "u64->b", model_hex)
+        if ok_bk and v_bk then
+            is_bike = true
+        else
+            local ok_bc, v_bc = call_bool("VEHICLE::IS_THIS_MODEL_A_BICYCLE", "u64->b", model_hex)
+            if ok_bc and v_bc then
+                is_bike = true
+            end
+        end
+        local ok_q, v_q = call_bool("VEHICLE::IS_THIS_MODEL_A_QUADBIKE", "u64->b", model_hex)
+        if ok_q and v_q then
+            is_quad = true
+        end
+        local ok_pl, v_pl = call_bool("VEHICLE::IS_THIS_MODEL_A_PLANE", "u64->b", model_hex)
+        if ok_pl and v_pl then
+            is_plane = true
+        end
+        local ok_hl, v_hl = call_bool("VEHICLE::IS_THIS_MODEL_A_HELI", "u64->b", model_hex)
+        if ok_hl and v_hl then
+            is_heli = true
+        end
+        veh_type_cache[model_hex] = {
+            is_bike = is_bike,
+            is_quad = is_quad,
+            is_plane = is_plane,
+            is_heli = is_heli,
+        }
+        if is_bike or is_quad or is_plane or is_heli then
+            return is_bike, is_quad, is_plane, is_heli
+        end
+    end
+    if ped ~= nil then
+        local ok_pb, on_bike = call_bool("PED::IS_PED_ON_ANY_BIKE", "h->b", ped)
+        if ok_pb and on_bike then
+            return true, false, false, false
+        end
+    end
+    return false, false, false, false
+end
+
 local function read_clock_str(): string
     local ok_h, h = pcall(vise.native.call, "CLOCK::GET_CLOCK_HOURS", "->i32")
     local ok_m, m = pcall(vise.native.call, "CLOCK::GET_CLOCK_MINUTES", "->i32")
@@ -440,6 +497,10 @@ function Telemetry.empty_sample(): Sample
         ped = nil,
         veh = nil,
         veh_name = "",
+        is_bike = false,
+        is_quad = false,
+        is_plane = false,
+        is_heli = false,
         x = 0.0,
         y = 0.0,
         z = 0.0,
@@ -504,6 +565,7 @@ function Telemetry.reset()
     dim_cache = {}
     dim_cache_count = 0
     model_name_cache = {}
+    veh_type_cache = {}
     node_to_chapter = nil
     boot_chapter_latched = false
     boot_chapter_value = 1
@@ -581,6 +643,7 @@ function Telemetry.read(dt: number): Sample
     s.in_vehicle = true
     s.veh = veh_h
     s.veh_name = read_vehicle_name(veh_h)
+    s.is_bike, s.is_quad, s.is_plane, s.is_heli = read_vehicle_type(veh_h, s.ped)
 
     local switched = (last_veh ~= veh_h)
     s.vehicle_switched = switched

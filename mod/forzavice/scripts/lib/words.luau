@@ -62,6 +62,14 @@ local SKILLS = {
         kangaroo = "Kangourou",
         burnout = "Burnout",
         second_chance = "2e Chance",
+        wheelie = "Wheeling",
+        stoppie = "Stoppie",
+        looping = "Looping",
+        vortex = "Vortex",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "360°",
+        power_dive = "Piqué vertigineux",
     },
     en = {
         drift = "Drift",
@@ -81,6 +89,14 @@ local SKILLS = {
         kangaroo = "Kangaroo",
         burnout = "Burnout",
         second_chance = "Second Chance",
+        wheelie = "Wheelie",
+        stoppie = "Stoppie",
+        looping = "Loop",
+        vortex = "Vortex",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "360° Spin",
+        power_dive = "Power Dive",
     },
     es = {
         drift = "Derrape",
@@ -100,6 +116,14 @@ local SKILLS = {
         kangaroo = "Canguro",
         burnout = "Burnout",
         second_chance = "Segunda opción",
+        wheelie = "Caballito",
+        stoppie = "Invertido",
+        looping = "Rizo",
+        vortex = "Vórtice",
+        backflip = "Mortal atrás",
+        frontflip = "Mortal al frente",
+        spin360 = "Giro 360°",
+        power_dive = "Picado",
     },
     de = {
         drift = "Drift",
@@ -119,6 +143,14 @@ local SKILLS = {
         kangaroo = "Känguru",
         burnout = "Burnout",
         second_chance = "Zweite Chance",
+        wheelie = "Wheelie",
+        stoppie = "Stoppie",
+        looping = "Looping",
+        vortex = "Vortex",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "360°-Drehung",
+        power_dive = "Sturzflug",
     },
     it = {
         drift = "Derapata",
@@ -138,6 +170,14 @@ local SKILLS = {
         kangaroo = "Canguro",
         burnout = "Burnout",
         second_chance = "Seconda chance",
+        wheelie = "Impennata",
+        stoppie = "Stoppie",
+        looping = "Giro della morte",
+        vortex = "Vortice",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "Rotazione 360°",
+        power_dive = "Picchiata",
     },
     pt = {
         drift = "Drift",
@@ -157,6 +197,14 @@ local SKILLS = {
         kangaroo = "Canguru",
         burnout = "Burnout",
         second_chance = "Segunda chance",
+        wheelie = "Grau",
+        stoppie = "RL",
+        looping = "Looping",
+        vortex = "Vórtice",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "Giro 360°",
+        power_dive = "Mergulho",
     },
     nl = {
         drift = "Drift",
@@ -176,6 +224,14 @@ local SKILLS = {
         kangaroo = "Kangoeroe",
         burnout = "Burnout",
         second_chance = "Tweede kans",
+        wheelie = "Wheelie",
+        stoppie = "Stoppie",
+        looping = "Looping",
+        vortex = "Vortex",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "360° Spin",
+        power_dive = "Duikvlucht",
     },
     pl = {
         drift = "Drift",
@@ -195,6 +251,14 @@ local SKILLS = {
         kangaroo = "Kangur",
         burnout = "Burnout",
         second_chance = "Druga szansa",
+        wheelie = "Na jednym kole",
+        stoppie = "Stoppie",
+        looping = "Pętla",
+        vortex = "Wir",
+        backflip = "Backflip",
+        frontflip = "Frontflip",
+        spin360 = "Obrót 360°",
+        power_dive = "Lot nurkowy",
     },
     tr = {
         drift = "Drift",
@@ -214,6 +278,14 @@ local SKILLS = {
         kangaroo = "Kanguru",
         burnout = "Lastik yakma",
         second_chance = "İkinci şans",
+        wheelie = "Tek teker",
+        stoppie = "Ön teker",
+        looping = "Lüp",
+        vortex = "Girdap",
+        backflip = "Ters takla",
+        frontflip = "Ön takla",
+        spin360 = "360° Dönüş",
+        power_dive = "Dalış",
     },
     ru = {
         drift = "Дрифт",
@@ -233,6 +305,14 @@ local SKILLS = {
         kangaroo = "Кенгуру",
         burnout = "Бернаут",
         second_chance = "Второй шанс",
+        wheelie = "Вилли",
+        stoppie = "Стоппи",
+        looping = "Мёртвая петля",
+        vortex = "Вихрь",
+        backflip = "Бэкфлип",
+        frontflip = "Фронтфлип",
+        spin360 = "Разворот 360°",
+        power_dive = "Пикирование",
     },
 }
 
@@ -254,6 +334,14 @@ Words.SKILL_ICONS = {
     kangaroo = "combo",
     burnout = "drift",
     second_chance = "shield",
+    wheelie = "air",
+    stoppie = "air",
+    looping = "barrel",
+    vortex = "barrel",
+    backflip = "barrel",
+    frontflip = "barrel",
+    spin360 = "air",
+    power_dive = "speed",
 }
 
 local PERKS = {
@@ -1051,6 +1139,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Aspiration", "Super aspiration", "Aspiration géniale", "Aspiration ultime" },
         clean = { "Pilotage propre", "Super pilotage propre", "Pilotage propre génial", "Pilotage propre ultime" },
         overtake = { "Dépassement", "Super dépassement", "Dépassement génial", "Dépassement ultime" },
+        wheelie = { "Wheeling", "Super wheeling", "Wheeling génial", "Wheeling ultime" },
+        stoppie = { "Stoppie", "Super stoppie", "Stoppie génial", "Stoppie ultime" },
     },
     es = {
         drift = { "Derrape", "Gran derrape", "Derrape increíble", "Derrape definitivo" },
@@ -1062,6 +1152,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Rebufo", "Gran rebufo", "Rebufo increíble", "Rebufo definitivo" },
         clean = { "Conducción limpia", "Gran conducción limpia", "Conducción limpia increíble", "Conducción limpia definitiva" },
         overtake = { "Adelantamiento", "Gran adelantamiento", "Adelantamiento increíble", "Adelantamiento definitivo" },
+        wheelie = { "Caballito", "Gran caballito", "Caballito increíble", "Caballito definitivo" },
+        stoppie = { "Invertido", "Gran invertido", "Invertido increíble", "Invertido definitivo" },
     },
     de = {
         drift = { "Drift", "Starker Drift", "Brillanter Drift", "Ultimativer Drift" },
@@ -1073,6 +1165,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Windschatten", "Starker Windschatten", "Brillanter Windschatten", "Ultimativer Windschatten" },
         clean = { "Sauberes Fahren", "Starkes sauberes Fahren", "Brillantes Fahren", "Ultimatives Fahren" },
         overtake = { "Überholt", "Stark überholt", "Brillant überholt", "Ultimativ überholt" },
+        wheelie = { "Wheelie", "Starker Wheelie", "Brillanter Wheelie", "Ultimativer Wheelie" },
+        stoppie = { "Stoppie", "Starker Stoppie", "Brillanter Stoppie", "Ultimativer Stoppie" },
     },
     it = {
         drift = { "Derapata", "Grande derapata", "Derapata favolosa", "Derapata assoluta" },
@@ -1084,6 +1178,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Scia", "Grande scia", "Scia favolosa", "Scia assoluta" },
         clean = { "Guida pulita", "Grande guida pulita", "Guida pulita favolosa", "Guida pulita assoluta" },
         overtake = { "Sorpasso", "Grande sorpasso", "Sorpasso favoloso", "Sorpasso assoluto" },
+        wheelie = { "Impennata", "Grande impennata", "Impennata favolosa", "Impennata assoluta" },
+        stoppie = { "Stoppie", "Grande stoppie", "Stoppie favoloso", "Stoppie assoluto" },
     },
     pt = {
         drift = { "Drift", "Ótimo drift", "Drift incrível", "Drift supremo" },
@@ -1095,6 +1191,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Vácuo", "Ótimo vácuo", "Vácuo incrível", "Vácuo supremo" },
         clean = { "Direção limpa", "Ótima direção limpa", "Direção limpa incrível", "Direção limpa suprema" },
         overtake = { "Ultrapassagem", "Ótima ultrapassagem", "Ultrapassagem incrível", "Ultrapassagem suprema" },
+        wheelie = { "Grau", "Ótimo grau", "Grau incrível", "Grau supremo" },
+        stoppie = { "RL", "Ótimo RL", "RL incrível", "RL supremo" },
     },
     nl = {
         drift = { "Drift", "Knappe drift", "Geweldige drift", "Ultieme drift" },
@@ -1106,6 +1204,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Slipstream", "Knappe slipstream", "Geweldige slipstream", "Ultieme slipstream" },
         clean = { "Strak sturen", "Knap strak sturen", "Geweldig strak sturen", "Ultiem strak sturen" },
         overtake = { "Inhaalactie", "Knappe inhaalactie", "Geweldige inhaalactie", "Ultieme inhaalactie" },
+        wheelie = { "Wheelie", "Knappe wheelie", "Geweldige wheelie", "Ultieme wheelie" },
+        stoppie = { "Stoppie", "Knappe stoppie", "Geweldige stoppie", "Ultieme stoppie" },
     },
     pl = {
         drift = { "Drift", "Świetny drift", "Genialny drift", "Absolutny drift" },
@@ -1117,6 +1217,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Tunel aero", "Świetny tunel aero", "Genialny tunel aero", "Absolutny tunel aero" },
         clean = { "Czysta jazda", "Świetna czysta jazda", "Genialna czysta jazda", "Absolutna czysta jazda" },
         overtake = { "Wyprzedzanie", "Świetne wyprzedzanie", "Genialne wyprzedzanie", "Absolutne wyprzedzanie" },
+        wheelie = { "Na jednym kole", "Świetna guma", "Genialna guma", "Absolutna guma" },
+        stoppie = { "Stoppie", "Świetne stoppie", "Genialne stoppie", "Absolutne stoppie" },
     },
     ru = {
         drift = { "Дрифт", "Отличный дрифт", "Крутой дрифт", "Ультимативный дрифт" },
@@ -1128,6 +1230,8 @@ local TIERED_SKILLS: { [string]: { [string]: { string } } } = {
         drafting = { "Слипстрим", "Отличный слипстрим", "Крутой слипстрим", "Ультимативный слипстрим" },
         clean = { "Чистая езда", "Отличная чистая езда", "Крутая чистая езда", "Ультимативная чистая езда" },
         overtake = { "Обгон", "Отличный обгон", "Крутой обгон", "Ультимативный обгон" },
+        wheelie = { "Вилли", "Отличное вилли", "Крутое вилли", "Ультимативное вилли" },
+        stoppie = { "Стоппи", "Отличное стоппи", "Крутое стоппи", "Ультимативное стоппи" },
     },
 }
 
@@ -1144,7 +1248,10 @@ function Words.skill_label(lang: string?, skill_id: string, tier: number?): stri
     local name = Words.skill_name(l, skill_id)
     if skill_id == "lucky_escape" or skill_id == "sideswipe" or skill_id == "daredevil"
         or skill_id == "needle" or skill_id == "kangaroo" or skill_id == "burnout"
-        or skill_id == "barrel" or skill_id == "second_chance" then
+        or skill_id == "barrel" or skill_id == "second_chance"
+        or skill_id == "looping" or skill_id == "vortex"
+        or skill_id == "backflip" or skill_id == "frontflip"
+        or skill_id == "spin360" or skill_id == "power_dive" then
         return name
     end
     local prefix = TIERS[l][t] or ""

@@ -5,14 +5,14 @@
 <link rel="stylesheet" href="site.css"></head><body>
 <nav><div class="wrap"><b>FORZA<span>VICE</span></b><span class="sp"></span><a class="l" href="./">Home</a><a class="l" href="fr/GUIDE.html">Français</a><a class="l" href="https://github.com/t12lve/ForzaVICE">GitHub</a></div></nav>
 <main class="wrap">
-<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">User <span>guide</span></h1><p>ForzaVICE v2.0.0 for GTA VI 1.0.2.1, offline story mode.</p>
+<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">User <span>guide</span></h1><p>ForzaVICE v2.1.0 for GTA VI 1.0.2.1, offline story mode.</p>
 <ul class="toc"><li><a href="#install">Install</a></li><li><a href="#play">Playing</a></li><li><a href="#skills">Skills</a></li><li><a href="#multiplier">Multiplier</a></li><li><a href="#song">Skill Song</a></li><li><a href="#perks">Perks</a></li><li><a href="#phone">Horizon app</a></li><li><a href="#rivals">Leaderboard</a></li><li><a href="#lang">Languages and sound</a></li><li><a href="#fix">Troubleshooting</a></li><li><a href="#credits">Credits</a></li></ul></div>
 
 <h2 id="install">Install</h2>
 <h3>Requirements</h3>
 <p>GTA VI through the Tequila launcher, and <b>VISE 1.2 or newer</b> (the installer can add the VISE runtime for you if it is missing). Close the game first.</p>
 <h3>Option 1: the installer (recommended)</h3>
-<ol><li>Run <code>ForzaVICE-Setup-v2.0.0.exe</code>.</li>
+<ol><li>Run <code>ForzaVICE-Setup-v2.1.0.exe</code> (or extract <code>ForzaVICE-v2.1.0-Installer.zip</code> from the <a href="https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0">v2.1.0 release</a>).</li>
 <li>The wizard detects your <b>launcher folder</b> (the one with <code>tequila.exe</code>) and your <b>GTA VI folder</b> (the one with <code>data\ttdb</code>) and shows both. Browse if either is wrong.</li>
 <li>On the components page, anything you already have is unchecked, anything missing is checked: VISE Runtime and Luau, the VISE overlay (<code>enable_overlay = true</code>, patched without touching your other keys), and the optional keyboard/mouse and VFS plugins.</li>
 <li>Start the game with the launcher's PLAY button.</li></ol>
@@ -35,9 +35,11 @@
 <div class="card"><h3>Drift and E-Drift</h3>Slide at speed and angle. A handbrake entry makes it an E-Drift. Points stream while you hold it, with milestone pops.</div>
 <div class="card"><h3>Near Miss</h3>Pass traffic closely at speed, more points oncoming. Per-target cooldown.</div>
 <div class="card"><h3>Wreckage</h3>Smash light props at speed. It never breaks the chain.</div>
-<div class="card"><h3>Air and Barrel Roll</h3>Land upright after real air time. 310 degrees of roll in the air earns Barrel Roll.</div>
+<div class="card"><h3>Air and Barrel Roll</h3>Land upright after real air time. 310 degrees of roll in the air earns Barrel Roll. Flying vehicles use aerobatics instead of Air.</div>
 <div class="card"><h3>Speed and Drafting</h3>Hold high clean speed. Sit in a moving car's slipstream.</div>
 <div class="card"><h3>Clean Racing and Overtake</h3>Stay on the road without a scrape, and pass moving cars cleanly.</div>
+<div class="card"><h3>2 wheels and ATV/quads</h3>Wheelie on the rear wheel, Stoppie on the front wheel under braking, plus Backflip, Frontflip and 360&deg; Spin in the air.</div>
+<div class="card"><h3>Planes and helicopters</h3>Looping (2,000 pts), Barrel Roll (2,500 pts), Vortex (2,500 pts) and Power Dive (1,500 pts). Flying vehicles never trigger false Air jumps.</div>
 </div>
 <p>Combos: <b>Lucky Escape</b>, <b>Sideswipe</b>, <b>Daredevil</b>, <b>Threading the Needle</b>, <b>Kangaroo</b>, <b>Burnout</b>. Each skill has four tiers, up to Ultimate.</p>
 
@@ -58,7 +60,7 @@
 <tr><td>Vice Legend</td><td>+25% on Ultimate skills, fast bank on a 2.5 s brake stop</td><td class="n">6,000,000</td><td class="n">250,000</td></tr></table>
 
 <h2 id="phone">The Horizon phone app</h2>
-<p>Horizon is not an overlay. It draws on the real in-hand 3D handset screen (690&times;1206 render target), so it tilts with the phone and sits under the bezel and your thumb. It claims a spare stock app screen through a session-only clone pool, compatible with More App Slots, and gives it back when you close it or unload the mod.</p>
+<p>Horizon is not an overlay. It draws on the real in-hand 3D handset screen (690&times;1206 render target), so it tilts with the phone and sits under the bezel and your thumb. It claims a spare stock app screen through a session-only clone pool, compatible with More App Slots, and gives it back when you close it or unload the mod. v2.1.0 uses the real GTA VI 1.0.2.1 stock app IDs, so the Horizon tile shows correctly in the home grid, with reliable open and back.</p>
 <img src="media/proof_phone_bezel_closeup.jpg" alt="Close-up of Horizon on the 3D phone glass" style="max-width:360px" loading="lazy">
 <table><tr><th>Tab</th><th>What it shows</th></tr>
 <tr><td>Overview</td><td>Mod toggle, best chain, total banked, your rank (#n / total), Skill Song start</td></tr>
@@ -72,7 +74,7 @@
 <div class="note">Your chapter is read once at boot, strictly read-only. ForzaVICE never calls any save, reset or flow-advance function, and never writes a <code>.sav</code>. If it cannot tell, it assumes chapter 1. Your scores live in <code>scripts\.data\forzavice.json</code>.</div>
 
 <h2 id="lang">Languages and sound</h2>
-<p>Pick fr, en, es, de, it, pt, nl, pl, tr or ru in Settings. Scoring sounds and a few quiet tactile UI clicks come from Lumina SFX. Volume starts at 16% (steps 0, 8, 16, 30, 50, 75, 100). The UI clicks can be turned off separately.</p>
+<p>Pick fr, en, es, de, it, pt, nl, pl, tr or ru in Settings. Scoring sounds and a few quiet tactile UI clicks come from Lumina SFX. Volume starts at 16% (steps 0, 8, 16, 30, 50, 75, 100). The UI clicks can be turned off separately. All 20 Lumina WAV cues (16-bit mono PCM 44.1 kHz) are preloaded at mod load to remove first-sound stuttering.</p>
 
 <h2 id="fix">Troubleshooting</h2>
 <table><tr><th>Problem</th><th>Fix</th></tr>

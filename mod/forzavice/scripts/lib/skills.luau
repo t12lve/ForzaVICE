@@ -82,12 +82,16 @@ local wreck_cd = 0.0
 local wreck_streak = 0
 local wreck_last_t = -999.0
 
--- Air & Barrel Roll state
+-- Air, Barrel Roll & Bike/ATV Flips state
 local air_active = false
 local air_time_s = 0.0
 local air_peak_h = 0.0
 local air_roll_accum_deg = 0.0
+local air_pitch_accum_deg = 0.0
+local air_yaw_accum_deg = 0.0
 local last_roll_sample: number? = nil
+local last_pitch_sample: number? = nil
+local last_yaw_sample: number? = nil
 local last_air_award_t = -999.0
 local last_air_t = -999.0
 
@@ -113,6 +117,29 @@ local overtake_last_t = -999.0
 -- Burnout state
 local burnout_hold_s = 0.0
 local burnout_cd = 0.0
+
+-- Wheelie / Stoppie state (2-wheelers & ATV / quadbikes)
+local wheelie_active = false
+local wheelie_is_stoppie = false
+local wheelie_grace_t = 0.0
+local wheelie_dose = 0.0
+local wheelie_score_live = 0
+local wheelie_next_milestone = 1
+local wheelie_next_repeat_dose = 0.0
+
+-- Flying vehicle aerobatics state (Looping, Barrel Roll & Vortex)
+local aero_active = false
+local aero_pitch_accum_deg = 0.0
+local aero_roll_accum_deg = 0.0
+local aero_yaw_accum_deg = 0.0
+local aero_last_pitch: number? = nil
+local aero_last_roll: number? = nil
+local aero_last_yaw: number? = nil
+local aero_loop_cd = 0.0
+local aero_barrel_cd = 0.0
+local aero_vortex_cd = 0.0
+local aero_dive_hold_s = 0.0
+local aero_dive_cd = 0.0
 
 -- Compound combo timestamps & cooldowns
 local last_drift_activity_t = -999.0
@@ -144,7 +171,11 @@ function Skills.reset()
     air_time_s = 0.0
     air_peak_h = 0.0
     air_roll_accum_deg = 0.0
+    air_pitch_accum_deg = 0.0
+    air_yaw_accum_deg = 0.0
     last_roll_sample = nil
+    last_pitch_sample = nil
+    last_yaw_sample = nil
     last_air_award_t = -999.0
     last_air_t = -999.0
 
@@ -166,10 +197,72 @@ function Skills.reset()
     burnout_hold_s = 0.0
     burnout_cd = 0.0
 
+    wheelie_active = false
+    wheelie_is_stoppie = false
+    wheelie_grace_t = 0.0
+    wheelie_dose = 0.0
+    wheelie_score_live = 0
+    wheelie_next_milestone = 1
+    wheelie_next_repeat_dose = Config.WHEELIE.milestones[#Config.WHEELIE.milestones].dose + Config.WHEELIE.repeat_dose_step
+
+    aero_active = false
+    aero_pitch_accum_deg = 0.0
+    aero_roll_accum_deg = 0.0
+    aero_yaw_accum_deg = 0.0
+    aero_last_pitch = nil
+    aero_last_roll = nil
+    aero_last_yaw = nil
+    aero_loop_cd = 0.0
+    aero_barrel_cd = 0.0
+    aero_vortex_cd = 0.0
+    aero_dive_hold_s = 0.0
+    aero_dive_cd = 0.0
+
     last_drift_activity_t = -999.0
     last_nm_t = -999.0
     last_wreck_t = -999.0
     combo_cd = {}
+end
+
+local function end_wheelie()
+    wheelie_active = false
+    wheelie_is_stoppie = false
+    wheelie_grace_t = 0.0
+    wheelie_dose = 0.0
+    wheelie_score_live = 0
+    wheelie_next_milestone = 1
+    wheelie_next_repeat_dose = Config.WHEELIE.milestones[#Config.WHEELIE.milestones].dose + Config.WHEELIE.repeat_dose_step
+end
+
+local function reset_aerobatics()
+    aero_active = false
+    aero_pitch_accum_deg = 0.0
+    aero_roll_accum_deg = 0.0
+    aero_yaw_accum_deg = 0.0
+    aero_last_pitch = nil
+    aero_last_roll = nil
+    aero_last_yaw = nil
+    aero_dive_hold_s = 0.0
+end
+
+local function angle_to_deg(val: number): number
+    -- Handle both radians and degrees defensively (GTA VI 1.0.2.1 returns radians)
+    if math.abs(val) <= math.pi + 0.25 then
+        return val * RAD_TO_DEG
+    end
+    return val
+end
+
+local function delta_angle_deg(cur: number, prev: number): number
+    local d = cur - prev
+    if math.abs(cur) <= math.pi + 0.25 and math.abs(prev) <= math.pi + 0.25 then
+        if d > math.pi then d -= 2.0 * math.pi end
+        if d < -math.pi then d += 2.0 * math.pi end
+        return d * RAD_TO_DEG
+    end
+    if d > 180.0 then d -= 360.0 end
+    if d < -180.0 then d += 360.0 end
+    return d
 end
 
 local function end_drift()
@@ -222,6 +315,8 @@ end
 
 function Skills.notify_chain_broken()
     end_drift()
+    end_wheelie()
+    reset_aerobatics()
     clean_hold_s = 0.0
     clean_next_tier = 1
     draft_hold_s = 0.0
@@ -507,6 +602,19 @@ local function detect_near_miss_and_overtake(sample: any, dt: number, awards: { 
 end
 
 local function detect_air_and_barrel(sample: any, dt: number, awards: { SkillAward }): (boolean, number)
+    -- Flying vehicles use aerobatics (looping/barrel/vortex/power_dive), not ground-jump Air awards
+    if sample.is_plane == true or sample.is_heli == true then
+        air_active = false
+        air_time_s = 0.0
+        air_peak_h = 0.0
+        air_roll_accum_deg = 0.0
+        air_pitch_accum_deg = 0.0
+        air_yaw_accum_deg = 0.0
+        last_roll_sample = nil
+        last_pitch_sample = nil
+        last_yaw_sample = nil
+        return false, 0.0
+    end
     local cfg = Config.AIR
     local airborne = sample.in_air and (sample.height_above_ground >= cfg.min_height_m)
     local landed = false
@@ -518,30 +626,38 @@ local function detect_air_and_barrel(sample: any, dt: number, awards: { SkillAwa
             air_time_s = dt
             air_peak_h = sample.height_above_ground
             air_roll_accum_deg = 0.0
+            air_pitch_accum_deg = 0.0
+            air_yaw_accum_deg = 0.0
             last_roll_sample = sample.rot_y
+            last_pitch_sample = sample.rot_x
+            last_yaw_sample = sample.rot_z
         else
             air_time_s += dt
             if sample.height_above_ground > air_peak_h then
                 air_peak_h = sample.height_above_ground
             end
-            -- Integrate angular roll velocity (rad/s -> deg/s) with fallback to Euler Δroll
-            local roll_rate_deg = sample.rot_vel_y * RAD_TO_DEG
+            -- Integrate angular velocities (rad/s -> deg/s) with fallback to wrapped Euler deltas
+            local roll_rate_deg = (sample.rot_vel_y or 0.0) * RAD_TO_DEG
             if math.abs(roll_rate_deg) > 1.0 then
                 air_roll_accum_deg += roll_rate_deg * dt
             elseif last_roll_sample ~= nil then
-                local d_roll = sample.rot_y - last_roll_sample
-                -- Detect radian vs degree heuristically
-                if math.abs(sample.rot_y) <= math.pi + 0.2 and math.abs(last_roll_sample) <= math.pi + 0.2 then
-                    if d_roll > math.pi then d_roll -= 2.0 * math.pi end
-                    if d_roll < -math.pi then d_roll += 2.0 * math.pi end
-                    air_roll_accum_deg += d_roll * RAD_TO_DEG
-                else
-                    if d_roll > 180.0 then d_roll -= 360.0 end
-                    if d_roll < -180.0 then d_roll += 360.0 end
-                    air_roll_accum_deg += d_roll
-                end
+                air_roll_accum_deg += delta_angle_deg(sample.rot_y or 0.0, last_roll_sample)
+            end
+            local pitch_rate_deg = (sample.rot_vel_x or 0.0) * RAD_TO_DEG
+            if math.abs(pitch_rate_deg) > 1.0 then
+                air_pitch_accum_deg += pitch_rate_deg * dt
+            elseif last_pitch_sample ~= nil then
+                air_pitch_accum_deg += delta_angle_deg(sample.rot_x or 0.0, last_pitch_sample)
+            end
+            local yaw_rate_deg = (sample.rot_vel_z or 0.0) * RAD_TO_DEG
+            if math.abs(yaw_rate_deg) > 1.0 then
+                air_yaw_accum_deg += yaw_rate_deg * dt
+            elseif last_yaw_sample ~= nil then
+                air_yaw_accum_deg += delta_angle_deg(sample.rot_z or 0.0, last_yaw_sample)
             end
             last_roll_sample = sample.rot_y
+            last_pitch_sample = sample.rot_x
+            last_yaw_sample = sample.rot_z
         end
     elseif air_active then
         landed = true
@@ -561,6 +677,19 @@ local function detect_air_and_barrel(sample: any, dt: number, awards: { SkillAwa
                 push_award(awards, "barrel", Config.BARREL_ROLL.points, 4, false, math.abs(air_roll_accum_deg))
             end
 
+            -- 2-wheelers & ATVs (bikes/bicycles/quadbikes): Backflip, Frontflip, 360° Spin
+            if sample.is_bike == true or sample.is_quad == true then
+                local fcfg = Config.FLIPS
+                if air_pitch_accum_deg >= fcfg.min_deg then
+                    push_award(awards, "backflip", fcfg.backflip_points, 4, false, air_pitch_accum_deg)
+                elseif air_pitch_accum_deg <= -fcfg.min_deg then
+                    push_award(awards, "frontflip", fcfg.frontflip_points, 4, false, math.abs(air_pitch_accum_deg))
+                end
+                if math.abs(air_yaw_accum_deg) >= fcfg.min_deg then
+                    push_award(awards, "spin360", fcfg.spin360_points, 3, false, math.abs(air_yaw_accum_deg))
+                end
+            end
+
             -- Compound: Kangaroo (2 Air landings within 6.0 s)
             if (sim_time - last_air_award_t) <= Config.COMBOS.kangaroo_window_s then
                 if can_fire_combo("kangaroo", Config.COMBOS.kangaroo_cd_s) then
@@ -575,7 +704,11 @@ local function detect_air_and_barrel(sample: any, dt: number, awards: { SkillAwa
         air_time_s = 0.0
         air_peak_h = 0.0
         air_roll_accum_deg = 0.0
+        air_pitch_accum_deg = 0.0
+        air_yaw_accum_deg = 0.0
         last_roll_sample = nil
+        last_pitch_sample = nil
+        last_yaw_sample = nil
     end
 
     return landed, awarded_height
@@ -682,6 +815,208 @@ local function detect_burnout(sample: any, dt: number, awards: { SkillAward })
     end
 end
 
+-- Wheelies (rear wheel, pitch > 0) & Stoppies (front wheel, pitch < 0) on 2-wheelers & ATVs
+local function detect_wheelie(sample: any, dt: number, awards: { SkillAward })
+    if not (sample.is_bike == true or sample.is_quad == true) then
+        if wheelie_active then
+            end_wheelie()
+        end
+        return
+    end
+    local cfg = Config.WHEELIE
+    local pitch_deg = angle_to_deg(sample.rot_x or 0.0)
+    local abs_pitch = math.abs(pitch_deg)
+    local is_front = pitch_deg < 0.0
+    local grounded = (not sample.in_air) and ((sample.height_above_ground or 0.0) < cfg.max_ground_h)
+    local moving_fwd = ((sample.kmh or 0.0) >= cfg.min_kmh) and ((sample.vy_local or 0.0) > cfg.min_vy_mps)
+    local wheel_lifted = (sample.on_all_wheels == false) or (abs_pitch >= 22.0)
+
+    local meets_enter = grounded and moving_fwd and wheel_lifted
+        and abs_pitch >= cfg.enter_pitch_deg and abs_pitch <= cfg.max_pitch_deg
+    local meets_hold = grounded and moving_fwd and wheel_lifted
+        and abs_pitch >= cfg.hold_pitch_deg and abs_pitch <= cfg.max_pitch_deg
+
+    if not wheelie_active then
+        if meets_enter then
+            wheelie_active = true
+            wheelie_is_stoppie = is_front
+            wheelie_grace_t = 0.0
+            wheelie_dose = 0.0
+            wheelie_score_live = 0
+            wheelie_next_milestone = 1
+            wheelie_next_repeat_dose = cfg.milestones[#cfg.milestones].dose + cfg.repeat_dose_step
+        else
+            return
+        end
+    elseif meets_hold and (is_front ~= wheelie_is_stoppie) and abs_pitch >= cfg.enter_pitch_deg then
+        -- Clean transition between wheelie and stoppie starts the new stunt cleanly
+        wheelie_is_stoppie = is_front
+        wheelie_grace_t = 0.0
+        wheelie_dose = 0.0
+        wheelie_score_live = 0
+        wheelie_next_milestone = 1
+        wheelie_next_repeat_dose = cfg.milestones[#cfg.milestones].dose + cfg.repeat_dose_step
+    end
+
+    if meets_hold then
+        wheelie_grace_t = 0.0
+        local skill_id = if wheelie_is_stoppie then "stoppie" else "wheelie"
+        local dose_rate = clamp((sample.kmh or 0.0) / cfg.dose_speed_ref, cfg.dose_speed_min, cfg.dose_speed_max)
+            * clamp((abs_pitch - cfg.dose_pitch_offset) / cfg.dose_pitch_ref, cfg.dose_pitch_min, cfg.dose_pitch_max)
+        wheelie_dose += dose_rate * dt
+        local stream_pts = math.floor(cfg.stream_rate * dose_rate * dt)
+        if stream_pts > 0 then
+            wheelie_score_live += stream_pts
+            push_award(awards, skill_id, stream_pts, 1, true, wheelie_score_live)
+        end
+        local milestones = cfg.milestones
+        while wheelie_next_milestone <= #milestones and wheelie_dose >= milestones[wheelie_next_milestone].dose do
+            local m = milestones[wheelie_next_milestone]
+            wheelie_score_live += m.points
+            push_award(awards, skill_id, m.points, m.tier, false, wheelie_score_live)
+            wheelie_next_milestone += 1
+        end
+        if wheelie_next_milestone > #milestones and wheelie_dose >= wheelie_next_repeat_dose then
+            wheelie_score_live += cfg.repeat_points
+            push_award(awards, skill_id, cfg.repeat_points, 4, false, wheelie_score_live)
+            wheelie_next_repeat_dose += cfg.repeat_dose_step
+        end
+    else
+        wheelie_grace_t += dt
+        if wheelie_grace_t > cfg.grace_s or not grounded or not moving_fwd then
+            end_wheelie()
+        end
+    end
+end
+
+-- Aerobatics (Looping, Barrel Roll, Vortex & Power Dive) for flying vehicles (planes & helicopters)
+local function detect_aerobatics(sample: any, dt: number, awards: { SkillAward })
+    aero_loop_cd = math.max(0.0, aero_loop_cd - dt)
+    aero_barrel_cd = math.max(0.0, aero_barrel_cd - dt)
+    aero_vortex_cd = math.max(0.0, aero_vortex_cd - dt)
+    aero_dive_cd = math.max(0.0, aero_dive_cd - dt)
+
+    local is_plane = sample.is_plane == true
+    local is_heli = sample.is_heli == true
+    if not (is_plane or is_heli) then
+        if aero_active then
+            reset_aerobatics()
+        end
+        return
+    end
+
+    local cfg = Config.AEROBATICS
+    local min_kmh = if is_plane then cfg.plane_min_kmh else cfg.heli_min_kmh
+    local flying = (sample.in_air == true)
+        and ((sample.height_above_ground or 0.0) >= cfg.min_height_m)
+        and ((sample.kmh or 0.0) >= min_kmh)
+
+    if not flying then
+        if aero_active then
+            reset_aerobatics()
+        end
+        return
+    end
+
+    local rx = sample.rot_x or 0.0
+    local ry = sample.rot_y or 0.0
+    local rz = sample.rot_z or 0.0
+    local rvx_deg = (sample.rot_vel_x or 0.0) * RAD_TO_DEG
+    local rvy_deg = (sample.rot_vel_y or 0.0) * RAD_TO_DEG
+    local rvz_deg = (sample.rot_vel_z or 0.0) * RAD_TO_DEG
+
+    if not aero_active then
+        aero_active = true
+        aero_pitch_accum_deg = 0.0
+        aero_roll_accum_deg = 0.0
+        aero_yaw_accum_deg = 0.0
+        aero_last_pitch = rx
+        aero_last_roll = ry
+        aero_last_yaw = rz
+        return
+    end
+
+    local dp = if math.abs(rvx_deg) > 1.0 then (rvx_deg * dt) elseif aero_last_pitch ~= nil then delta_angle_deg(rx, aero_last_pitch) else 0.0
+    local dr = if math.abs(rvy_deg) > 1.0 then (rvy_deg * dt) elseif aero_last_roll ~= nil then delta_angle_deg(ry, aero_last_roll) else 0.0
+    local dy = if math.abs(rvz_deg) > 1.0 then (rvz_deg * dt) elseif aero_last_yaw ~= nil then delta_angle_deg(rz, aero_last_yaw) else 0.0
+
+    aero_last_pitch = rx
+    aero_last_roll = ry
+    aero_last_yaw = rz
+
+    aero_pitch_accum_deg += dp
+    aero_roll_accum_deg += dr
+    aero_yaw_accum_deg += dy
+
+    -- Looping: full pitch loop (>= 320 deg)
+    if aero_loop_cd <= 0.0 and math.abs(aero_pitch_accum_deg) >= cfg.loop_min_deg then
+        push_award(awards, "looping", cfg.loop_points, 4, false, math.abs(aero_pitch_accum_deg))
+        aero_pitch_accum_deg = 0.0
+        aero_loop_cd = cfg.loop_cd_s
+    end
+
+    -- Vortex: plane corkscrew (roll + yaw) or helicopter tornado spin (rapid yaw)
+    local vortex_hit = false
+    if aero_vortex_cd <= 0.0 then
+        if is_plane then
+            local cork_rate = math.abs(rvy_deg) >= cfg.vortex_plane_roll_rate and math.abs(rvz_deg) >= cfg.vortex_plane_yaw_rate
+            if cork_rate and math.abs(aero_roll_accum_deg) >= cfg.vortex_plane_roll_deg and math.abs(aero_yaw_accum_deg) >= cfg.vortex_plane_yaw_deg then
+                vortex_hit = true
+            end
+        elseif is_heli then
+            if math.abs(rvz_deg) >= cfg.vortex_heli_yaw_rate and math.abs(aero_yaw_accum_deg) >= cfg.vortex_heli_yaw_deg then
+                vortex_hit = true
+            end
+        end
+    end
+    if vortex_hit then
+        push_award(awards, "vortex", cfg.vortex_points, 4, false, math.abs(aero_yaw_accum_deg))
+        aero_roll_accum_deg = 0.0
+        aero_yaw_accum_deg = 0.0
+        aero_vortex_cd = cfg.vortex_cd_s
+    elseif aero_barrel_cd <= 0.0 and math.abs(aero_roll_accum_deg) >= cfg.barrel_min_deg then
+        -- Aerial Barrel Roll: full roll (>= 310 deg) in flight
+        push_award(awards, "barrel", cfg.barrel_points, 4, false, math.abs(aero_roll_accum_deg))
+        aero_roll_accum_deg = 0.0
+        aero_barrel_cd = cfg.barrel_cd_s
+    end
+
+    -- Gentle decay when flying straight so partial drift doesn't trigger accidentally later
+    if math.abs(rvx_deg) < 12.0 then
+        aero_pitch_accum_deg *= math.max(0.0, 1.0 - dt * 1.5)
+    end
+    if math.abs(rvy_deg) < 15.0 and math.abs(rvz_deg) < 15.0 then
+        aero_roll_accum_deg *= math.max(0.0, 1.0 - dt * 1.5)
+        aero_yaw_accum_deg *= math.max(0.0, 1.0 - dt * 1.5)
+    end
+
+    -- Power Dive: fast steep nose-down aerobatic dive toward the ground
+    local pitch_deg = angle_to_deg(rx)
+    local vz = sample.vz_world or 0.0
+    local h_m = sample.height_above_ground or 0.0
+    local kmh = sample.kmh or 0.0
+    local is_diving = false
+    if h_m >= cfg.dive_min_height_m then
+        if is_plane then
+            is_diving = (kmh >= cfg.dive_plane_min_kmh)
+                and (pitch_deg <= cfg.dive_plane_pitch_deg or vz <= cfg.dive_plane_vz_mps)
+        elseif is_heli then
+            is_diving = (kmh >= cfg.dive_heli_min_kmh)
+                and (pitch_deg <= cfg.dive_heli_pitch_deg or vz <= cfg.dive_heli_vz_mps)
+        end
+    end
+    if is_diving then
+        aero_dive_hold_s += dt
+        if aero_dive_hold_s >= cfg.dive_sustain_s and aero_dive_cd <= 0.0 then
+            push_award(awards, "power_dive", cfg.dive_points, 3, false, math.abs(vz))
+            aero_dive_cd = cfg.dive_cd_s
+            aero_dive_hold_s = 0.0
+        end
+    else
+        aero_dive_hold_s = math.max(0.0, aero_dive_hold_s - dt * 2.0)
+    end
+end
+
 function Skills.step(sample: any, dt: number): SkillOutput
     local out: SkillOutput = {
         awards = {},
@@ -698,11 +1033,17 @@ function Skills.step(sample: any, dt: number): SkillOutput
     if not sample.in_vehicle or sample.vehicle_switched then
         if sample.vehicle_switched then
             end_drift()
+            end_wheelie()
+            reset_aerobatics()
             air_active = false
             air_time_s = 0.0
             air_peak_h = 0.0
             air_roll_accum_deg = 0.0
+            air_pitch_accum_deg = 0.0
+            air_yaw_accum_deg = 0.0
             last_roll_sample = nil
+            last_pitch_sample = nil
+            last_yaw_sample = nil
             clean_hold_s = 0.0
             clean_next_tier = 1
             speed_tier_hold = { 0.0, 0.0, 0.0, 0.0 }
@@ -727,6 +1068,8 @@ function Skills.step(sample: any, dt: number): SkillOutput
     detect_drafting(sample, safe_dt, out.awards)
     detect_clean_racing(sample, safe_dt, out.awards)
     detect_burnout(sample, safe_dt, out.awards)
+    detect_wheelie(sample, safe_dt, out.awards)
+    detect_aerobatics(sample, safe_dt, out.awards)
 
     return out
 end

@@ -22,20 +22,21 @@ export type Claim = {
     adopted: boolean,
 }
 
--- 10 known GTA VI 1.0.2.1 stock home-screen slots.
--- Settings (0xA4FEB6F7) is strictly last resort.
+-- 10 real GTA VI 1.0.2.1 stock home-screen app IDs & label hashes (from live home grid).
+-- Settings (2768156407 / 0xA4FEB6F7) is strictly last resort.
 local STOCK_SLOTS: { StockSlot } = {
-    { stock_id = 4,  label_hash = 0x51C5B719, tag = "notes" },
-    { stock_id = 5,  label_hash = 0x2F4E3B71, tag = "calendar" },
-    { stock_id = 6,  label_hash = 0x7A2C1D48, tag = "gallery" },
-    { stock_id = 7,  label_hash = 0x9E8D3A12, tag = "weather" },
-    { stock_id = 8,  label_hash = 0x4B7F2C90, tag = "calculator" },
-    { stock_id = 9,  label_hash = 0x6D1A5E83, tag = "clock" },
-    { stock_id = 10, label_hash = 0x8C3B9F21, tag = "music" },
-    { stock_id = 11, label_hash = 0x3A6E7D54, tag = "browser" },
-    { stock_id = 12, label_hash = 0x1E9C4B62, tag = "camera" },
-    { stock_id = 1,  label_hash = 0xA4FEB6F7, tag = "settings", last_resort = true },
+    { stock_id = 3729526791, label_hash = 648983013,  tag = "slot_1" },
+    { stock_id = 3668920656, label_hash = 3031388077, tag = "slot_2" },
+    { stock_id = 626544054,  label_hash = 1304043647, tag = "slot_3" },
+    { stock_id = 9722584,    label_hash = 868892441,  tag = "slot_4" },
+    { stock_id = 444471228,  label_hash = 2196639155, tag = "slot_5" },
+    { stock_id = 1493973799, label_hash = 884319044,  tag = "slot_6" },
+    { stock_id = 1856990077, label_hash = 1358065026, tag = "slot_7" },
+    { stock_id = 1578688043, label_hash = 1829365085, tag = "slot_8" },
+    { stock_id = 3311376024, label_hash = 58535824,   tag = "slot_9" },
+    { stock_id = 2768156407, label_hash = 1598778991, tag = "settings", last_resort = true },
 }
+local SETTINGS_STOCK_ID = 2768156407 -- 0xA4FEB6F7
 
 local OWNER = (vise and vise.mod and vise.mod.id) or "forzavice"
 local EVT_CLAIMED = "vise.phone_clone.claimed"
@@ -107,12 +108,37 @@ local function bind_events()
 end
 
 local function read_home_apps(): { any }?
-    if not (vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table" and type(vise.gameui.phone.home_apps) == "function") then
+    if not (vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table") then
         return nil
     end
-    local ok, list = pcall(vise.gameui.phone.home_apps)
-    if ok and type(list) == "table" then
-        return list
+    local combined: { any } = {}
+    local any_ok = false
+    for _, fn_name in { "home_apps", "unlocked_apps" } do
+        local fn = vise.gameui.phone[fn_name]
+        if type(fn) == "function" then
+            local ok, list = pcall(fn)
+            if ok and type(list) == "table" then
+                any_ok = true
+                for i = 1, #list do
+                    table.insert(combined, list[i])
+                end
+            end
+        end
+    end
+    if not any_ok or #combined == 0 then
+        return nil
+    end
+    return combined
+end
+
+local function carried_stock_id(entry: any): number?
+    local tid = tonumber(entry.tile_id)
+    if tid ~= nil and tid ~= 0 then
+        return tid
+    end
+    local id = tonumber(entry.id)
+    if id ~= nil and id ~= 0 then
+        return id
     end
     return nil
 end
@@ -168,26 +194,29 @@ function ClonePool.request(opts: {
     local apps = read_home_apps()
     local present = build_present_map(apps)
 
-    -- 1. Adopt an existing matching tile across hot reload
+    -- 1. Adopt an existing matching tile across hot reload & mark other custom tiles occupied
+    local live_taken: { [number]: boolean } = {}
     if apps ~= nil then
         for i = 1, #apps do
             local a = apps[i]
-            if type(a) == "table" and a.custom == true then
-                local dn = tostring(a.display_name or "")
-                if dn == tostring(opts.label or "") or dn == name then
-                    local slot = find_slot(tonumber(a.id) or -1)
-                    if slot ~= nil and claims_by_stock[slot.stock_id] == nil then
+            if type(a) == "table" then
+                local sid = carried_stock_id(a)
+                if a.custom == true or a.display_name ~= nil then
+                    local dn = tostring(a.display_name or "")
+                    local is_ours = (dn ~= "" and (dn == tostring(opts.label or "") or dn == name))
+                    if is_ours and sid ~= nil and claims_by_stock[sid] == nil then
+                        local slot = find_slot(sid)
                         local adopted: Claim = {
                             key = key,
                             name = name,
-                            stock_id = slot.stock_id,
-                            label_hash = tonumber(a.label_hash) or slot.label_hash,
-                            app_id = tonumber(a.tile_id) or tonumber(a.id),
+                            stock_id = sid,
+                            label_hash = tonumber(a.label_hash) or (if slot then slot.label_hash else 0),
+                            app_id = tonumber(a.id) or sid,
                             owner = OWNER,
                             adopted = true,
                         }
                         claims_by_key[key] = adopted
-                        claims_by_stock[slot.stock_id] = adopted
+                        claims_by_stock[sid] = adopted
                         emit(EVT_CLAIMED, {
                             key = adopted.key,
                             name = adopted.name,
@@ -197,7 +226,17 @@ function ClonePool.request(opts: {
                             owner = adopted.owner,
                         })
                         return adopted, nil
+                    elseif not is_ours and sid ~= nil then
+                        live_taken[sid] = true
                     end
+                elseif sid ~= nil and find_slot(sid) == nil then
+                    -- Learn any additional live stock slot dynamically
+                    table.insert(STOCK_SLOTS, #STOCK_SLOTS, {
+                        stock_id = sid,
+                        label_hash = tonumber(a.label_hash) or 0,
+                        tag = "learned",
+                        last_resort = (sid == SETTINGS_STOCK_ID),
+                    })
                 end
             end
         end
@@ -205,7 +244,7 @@ function ClonePool.request(opts: {
 
     -- 2. Try caller-preferred stock ID if free
     local chosen: StockSlot? = nil
-    if type(opts.preferred_stock_id) == "number" and claims_by_stock[opts.preferred_stock_id] == nil then
+    if type(opts.preferred_stock_id) == "number" and claims_by_stock[opts.preferred_stock_id] == nil and not live_taken[opts.preferred_stock_id] then
         local pref = find_slot(opts.preferred_stock_id)
         if pref ~= nil and (present == nil or present[pref.stock_id] ~= nil) then
             chosen = pref
@@ -216,7 +255,7 @@ function ClonePool.request(opts: {
     if chosen == nil then
         for i = 1, #STOCK_SLOTS do
             local s = STOCK_SLOTS[i]
-            if not s.last_resort and claims_by_stock[s.stock_id] == nil then
+            if not s.last_resort and claims_by_stock[s.stock_id] == nil and not live_taken[s.stock_id] then
                 if present == nil or present[s.stock_id] ~= nil then
                     chosen = s
                     break
@@ -229,7 +268,7 @@ function ClonePool.request(opts: {
     if chosen == nil then
         for i = 1, #STOCK_SLOTS do
             local s = STOCK_SLOTS[i]
-            if s.last_resort and claims_by_stock[s.stock_id] == nil then
+            if s.last_resort and claims_by_stock[s.stock_id] == nil and not live_taken[s.stock_id] then
                 if present == nil or present[s.stock_id] ~= nil then
                     chosen = s
                     break

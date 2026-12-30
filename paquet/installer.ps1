@@ -175,7 +175,7 @@ function Test-GameRunning([string]$launcherDir) {
 
 function Install-ViseBundle([string]$srcDeps, [string]$targetDir, [bool]$withCore, [bool]$withMnk, [bool]$withVfs) {
     if (-not (Test-Path -LiteralPath $srcDeps -PathType Container)) {
-        throw (Dire "Dossier des dépendances VISE introuvable : $srcDeps. Utilisez ForzaVICE-Setup-v2.0.0.exe." "Bundled VISE dependencies not found at: $srcDeps. Use ForzaVICE-Setup-v2.0.0.exe.")
+        throw (Dire "Dossier des dépendances VISE introuvable : $srcDeps. Utilisez ForzaVICE-Setup-v2.1.0.exe." "Bundled VISE dependencies not found at: $srcDeps. Use ForzaVICE-Setup-v2.1.0.exe.")
     }
     if ($withCore) {
         foreach ($f in @('xinput1_4.dll', 'vise_core.dll', 'ViceHook.dll', 'vise-bundle.json')) {
@@ -310,7 +310,7 @@ try {
             Write-Host (Dire "Aucun moteur VISE trouvé : rien à retirer." "No VISE engine found: nothing to remove.")
             exit 0
         }
-        throw (Dire "VISE n'est pas installé dans « $Lanceur ». Utilisez ForzaVICE-Setup-v2.0.0.exe ou passez -InstallVise." "VISE is not installed in `"$Lanceur`". Use ForzaVICE-Setup-v2.0.0.exe or pass -InstallVise.")
+        throw (Dire "VISE n'est pas installé dans « $Lanceur ». Utilisez ForzaVICE-Setup-v2.1.0.exe ou passez -InstallVise." "VISE is not installed in `"$Lanceur`". Use ForzaVICE-Setup-v2.1.0.exe or pass -InstallVise.")
     }
 
     $places = @($moteurs | ForEach-Object { Join-Path $_ 'packages\forzavice' })

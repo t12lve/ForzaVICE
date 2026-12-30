@@ -1,14 +1,23 @@
-# ForzaVICE v2.0.0
+# ForzaVICE v2.1.0
 
 Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI** (offline story mode, powered by [VISE](https://github.com/letilav0/VISE)).
 
 *[Version française → README.md](README.md)*
 
-## What's New & Features in v2.0
+## What's New in v2.1.0
+
+- **Horizon phone critical fix**: real GTA VI 1.0.2.1 stock app IDs in `phone_clone_pool.luau` (the Horizon tile now shows correctly in the 3D phone home grid) and UIEVENTS event offset fix (`+8`) for reliable open and back.
+- **2-wheel & ATV/quad skills**: *Wheelie* (rear wheel), *Stoppie* (front wheel under braking), *Backflip*, *Frontflip*, *360° Spin*.
+- **Aerial skills (planes & helicopters)**: *Looping* (`2,000 pts`), *Barrel Roll* (`2,500 pts`), *Vortex* (`2,500 pts`), *Power Dive* (`1,500 pts`). Flying vehicles no longer trigger false *Air* jumps.
+- **Audio preload (`Juice.preload()`)**: all 20 Lumina WAV cues (16-bit mono PCM 44.1 kHz) are warmed at mod load to remove first-sound stuttering.
+
+## Features
 
 - **Authentic Forza Horizon Skill HUD**: floating Forza Yellow (`#F6DB12`) score, skewed multiplier badge (`×1.0 → ×5.0` / `×6.0`, up to `×10.0` / `×12.0` during *Skill Song ×2*) with draining countdown edge, **strictly sequential single skill capsule**, and heartbeat *Skill Song* emblem.
 - **10 idiomatic languages**: `FR`, `EN`, `ES`, `DE`, `IT`, `PT`, `NL`, `PL`, `TR`, `RU` — selectable via stepped selector in **Horizon → Settings**.
 - **10 core skills**: *Drift*, *E-Drift*, *Near Miss*, *Wreckage*, *Air*, *Speed*, *Drafting*, *Clean Racing*, *Overtake*, *Barrel Roll*.
+- **2-wheel & ATV/quad skills (v2.1.0)**: *Wheelie*, *Stoppie*, *Backflip*, *Frontflip*, *360° Spin*.
+- **Aerial skills (v2.1.0)**: *Looping* (`2,000 pts`), *Barrel Roll* (`2,500 pts`), *Vortex* (`2,500 pts`), *Power Dive* (`1,500 pts`).
 - **6 compound combos**: *Lucky Escape*, *Sideswipe*, *Daredevil*, *Threading the Needle*, *Kangaroo*, *Burnout*.
 - **6 demanding Perks (strict `AND` gate: total banked AND best chain required)**:
   | Perk | Total banked | Best chain |
@@ -32,7 +41,7 @@ Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI*
 
 ### Option 1 — Standalone Installer (Recommended)
 1. Close the game.
-2. Run **`ForzaVICE-Setup-v2.0.0.exe`**.
+2. Run **`ForzaVICE-Setup-v2.1.0.exe`** (or extract **`ForzaVICE-v2.1.0-Installer.zip`** from the [v2.1.0 release](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0)).
 3. The wizard auto-detects both:
    - your **launcher folder** (`tequila.exe`),
    - your **GTA VI game installation folder** (`data\ttdb` / `game_scarlett_master.exe`), editable if needed.

@@ -16,6 +16,7 @@ local VERSION = if vise.mod then vise.mod.version else "2.0.0"
 Engine.init()
 RingCanvas.init()
 Juice.init()
+local preloaded_sfx = Juice.preload(Engine.snapshot)
 AppPhone.init()
 AppPhone.set_sfx_handler(function(cue: string)
     Juice.play_ui(cue, Engine.snapshot)
@@ -314,4 +315,4 @@ vise.on_unload(function(_reason: string)
 end)
 
 local init_key = (Engine.snapshot and Engine.snapshot.toggle_key) or "O"
-vise.log("ForzaVICE " .. VERSION .. " loaded (" .. init_key .. " toggle, Horizon app in phone)")
+vise.log("ForzaVICE " .. VERSION .. " loaded (" .. init_key .. " toggle, Horizon app in phone, " .. tostring(preloaded_sfx) .. " SFX preloaded)")

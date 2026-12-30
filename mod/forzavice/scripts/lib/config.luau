@@ -5,7 +5,7 @@
 local Config = {}
 
 Config.MOD_ID = "forzavice"
-Config.VERSION = "2.0.0"
+Config.VERSION = "2.1.0"
 Config.STORAGE_KEY = "forzavice_state"
 
 Config.TOGGLE_KEYS = { "O", "U", "Y", "NUMPAD7", "NUMPAD8", "NUMPAD9", "PAUSE", "NONE" }
@@ -147,6 +147,69 @@ Config.AIR = {
 Config.BARREL_ROLL = {
     min_deg = 310.0,
     points = 2500,
+}
+
+Config.FLIPS = {
+    min_deg = 300.0,
+    backflip_points = 2000,
+    frontflip_points = 2000,
+    spin360_points = 1500,
+}
+
+Config.WHEELIE = {
+    min_kmh = 25.0,
+    min_vy_mps = 4.0,
+    enter_pitch_deg = 18.0,
+    hold_pitch_deg = 12.0,
+    max_pitch_deg = 78.0,
+    max_ground_h = 1.25,
+    grace_s = 0.25,
+    stream_rate = 125.0,
+    dose_speed_ref = 70.0,
+    dose_speed_min = 0.45,
+    dose_speed_max = 2.0,
+    dose_pitch_offset = 10.0,
+    dose_pitch_ref = 28.0,
+    dose_pitch_min = 0.30,
+    dose_pitch_max = 2.0,
+    milestones = {
+        { dose = 0.55, points = 200, tier = 1 },
+        { dose = 1.60, points = 450, tier = 2 },
+        { dose = 3.10, points = 800, tier = 3 },
+        { dose = 5.00, points = 1300, tier = 4 },
+    },
+    repeat_dose_step = 4.0,
+    repeat_points = 1300,
+}
+
+Config.AEROBATICS = {
+    min_height_m = 8.0,
+    plane_min_kmh = 90.0,
+    heli_min_kmh = 20.0,
+    loop_min_deg = 320.0,
+    loop_points = 2000,
+    loop_cd_s = 3.0,
+    vortex_plane_roll_rate = 95.0,
+    vortex_plane_yaw_rate = 25.0,
+    vortex_plane_roll_deg = 270.0,
+    vortex_plane_yaw_deg = 240.0,
+    vortex_heli_yaw_rate = 110.0,
+    vortex_heli_yaw_deg = 360.0,
+    vortex_points = 2500,
+    vortex_cd_s = 4.0,
+    barrel_min_deg = 310.0,
+    barrel_points = 2500,
+    barrel_cd_s = 3.0,
+    dive_min_height_m = 12.0,
+    dive_plane_pitch_deg = -38.0,
+    dive_plane_vz_mps = -24.0,
+    dive_plane_min_kmh = 140.0,
+    dive_heli_pitch_deg = -25.0,
+    dive_heli_vz_mps = -16.0,
+    dive_heli_min_kmh = 75.0,
+    dive_sustain_s = 0.9,
+    dive_points = 1500,
+    dive_cd_s = 4.5,
 }
 
 Config.SPEED = {

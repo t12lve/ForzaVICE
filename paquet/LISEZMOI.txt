@@ -1,5 +1,10 @@
-FORZAVICE v2.0.0
+FORZAVICE v2.1.0
 Chaîne de prouesses et HUD multiplicateur style Forza Horizon pour GTA VI (solo hors ligne).
+
+NOUVEAUTÉS v2.1.0
+- Fix de l'icône / tuile téléphone « Horizon » : vrais IDs stock GTA VI 1.0.2.1 (dont Settings 2768156407 en dernier recours), apprentissage dynamique home_apps/unlocked_apps, ouverture fiable via ACTION_OPEN et app_poll.
+- Nouvelles prouesses 2 roues & ATV : wheelie, stoppie, backflip, frontflip, 360° ; prouesses aériennes avion & hélico : looping, vortex, power dive (et barrel roll).
+- Préchargement audio : les 20 sons WAV Lumina SFX sont préchauffés au chargement pour supprimer le hoquet au premier son.
 
 NOUVEAUTÉS v2.0.0
 - 10 langues idiomatiques (FR, EN, ES, DE, IT, PT, NL, PL, TR, RU), réglables par menu cranté dans Horizon -> Réglages.
@@ -13,7 +18,7 @@ NOUVEAUTÉS v2.0.0
 
 INSTALLER
 Option recommandée (installeur autonome avec détection des dépendances VISE) :
-  Lancez ForzaVICE-Setup-v2.0.0.exe.
+  Lancez ForzaVICE-Setup-v2.1.0.exe.
   Il détecte automatiquement votre lanceur (tequila.exe) ET la zone d'installation de GTA VI,
   coche uniquement les dépendances VISE manquantes, et préserve votre configuration existante.
 

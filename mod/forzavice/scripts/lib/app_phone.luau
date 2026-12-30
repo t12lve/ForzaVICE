@@ -111,6 +111,10 @@ local offline_override = false
 local last_home_clear_gen = -1
 local last_launches = 0
 local in_ours = false
+local grid_focus_tile = 0
+local focus_ours_at: number? = nil
+local focus_clock = 0.0
+local FOCUS_KEPT_S = 2.0
 
 -- Active 3D handset render-target state
 type RtState = {
@@ -391,7 +395,7 @@ local function ensure_rt(entity: string?): boolean
         end
     end
     local ok_a, id = pcall(vise.native.call, N_ALLOC_RT, "i32,i32,i32,b->i32", RT_W, RT_H, RT_FORMAT, false)
-    if not ok_a or type(id) ~= "number" or id <= 0 then
+    if not ok_a or type(id) ~= "number" or id < 0 then
         return false
     end
     local ok_w, was = pcall(vise.native.call, N_GET_ENT_RT, "h,i32->i32", entity, 0)
@@ -435,48 +439,75 @@ local function set_overlay(active: boolean)
     overlay_claimed = active
 end
 
-local function poll_uievents(): boolean
-    if not has_natives() then
-        return false
+local function count_launches(): number
+    if claim == nil or claim.app_id == nil then
+        return 0
     end
-    local should_leave = false
-    for _ = 1, 6 do
-        local ok_p, pending = pcall(vise.native.call, N_UI_PENDING, "u32->b", PHONE_CHANNEL)
-        if not ok_p or not pending then
-            break
-        end
-        local ok_m, got = pcall(vise.native.call, N_UI_PEEK, "u32,buf->b", PHONE_CHANNEL, evt_buf)
-        if not ok_m or not got then
-            break
-        end
-        local msg_type = buffer.readu32(evt_buf, 0)
-        local param = buffer.readu32(evt_buf, 16)
-        if msg_type == MSG_ACTION then
-            if param == ACTION_CLOSE or param == ACTION_BACK then
-                if in_ours then
-                    should_leave = true
-                    pcall(vise.native.call, N_UI_POP, "u32->", PHONE_CHANNEL)
-                else
-                    break
-                end
-            elseif param == ACTION_OPEN then
-                break
-            elseif in_ours then
-                -- Pop non-OPEN/BACK/CLOSE stock actions while Horizon owns the handset
-                pcall(vise.native.call, N_UI_POP, "u32->", PHONE_CHANNEL)
-            else
-                break
-            end
-        elseif msg_type == MSG_FOCUS then
-            break
-        else
-            break
-        end
+    if not (vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table" and type(vise.gameui.phone.app_poll) == "function") then
+        return 0
     end
-    return should_leave
+    local n = 0
+    for _ = 1, 8 do
+        local ok_p, opened = pcall(vise.gameui.phone.app_poll, claim.app_id)
+        local hit = ok_p and ((type(opened) == "number" and opened ~= 0) or opened == true)
+        if not hit then
+            break
+        end
+        n += 1
+    end
+    return n
 end
 
-local function enter_screen()
+local function poll_uievents(engine: any?): string?
+    if not has_natives() then
+        return nil
+    end
+    local ok_p, pending = pcall(vise.native.call, N_UI_PENDING, "u32->b", PHONE_CHANNEL)
+    if not ok_p or not pending then
+        return nil
+    end
+    local stale_launches = count_launches()
+    local ok_m, got = pcall(vise.native.call, N_UI_PEEK, "u32,buf->b", PHONE_CHANNEL, evt_buf)
+    if not ok_m or not got then
+        return nil
+    end
+    -- GTA VI 1.0.2.1 phone event record: type at +0x00, index at +0x04, hash/arg at +0x08
+    local msg_type = buffer.readu32(evt_buf, 0)
+    local arg = buffer.readu32(evt_buf, 8)
+
+    if msg_type == MSG_FOCUS then
+        if arg ~= 0 then
+            grid_focus_tile = arg
+            if in_ours and not offline_override then
+                return "tile focus"
+            end
+        end
+    elseif msg_type == MSG_ACTION and arg == ACTION_OPEN and not in_ours then
+        local ours_recently = focus_ours_at ~= nil and (focus_clock - focus_ours_at) <= FOCUS_KEPT_S
+        local grid_ours = claim ~= nil and (
+            (claim.app_id ~= nil and grid_focus_tile == claim.app_id)
+            or (claim.stock_id ~= nil and grid_focus_tile == claim.stock_id)
+        )
+        if stale_launches > 0 or ours_recently or grid_ours then
+            return "OPEN"
+        end
+    elseif msg_type == MSG_ACTION and arg == ACTION_CLOSE then
+        if in_ours and not offline_override then
+            return "closed"
+        end
+    elseif in_ours and not offline_override and msg_type == MSG_ACTION and arg == ACTION_BACK then
+        return "back"
+    elseif in_ours and not offline_override and msg_type == MSG_ACTION then
+        -- Pop non-OPEN/BACK/CLOSE stock actions while Horizon owns the handset
+        pcall(vise.native.call, N_UI_POP, "u32->", PHONE_CHANNEL)
+    end
+    return nil
+end
+
+local function enter_screen(reason: string?)
+    if in_ours then
+        return
+    end
     in_ours = true
     AppPhone.visible = true
     set_overlay(true)
@@ -486,14 +517,21 @@ local function enter_screen()
     if ent ~= nil then
         ensure_rt(ent)
     end
+    if reason ~= nil and vise and type(vise.log) == "function" then
+        vise.log("forzavice: Horizon opened (" .. reason .. ")")
+    end
 end
 
-local function leave_screen()
+local function leave_screen(reason: string?)
+    local was_open = in_ours or AppPhone.visible
     in_ours = false
     AppPhone.visible = false
     offline_override = false
     release_rt()
     set_overlay(false)
+    if was_open and reason ~= nil and vise and type(vise.log) == "function" then
+        vise.log("forzavice: Horizon closed (" .. reason .. ")")
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1191,10 +1229,11 @@ end
 function AppPhone.step(dt: number, snap: any, engine: any)
     local safe_dt = if type(dt) == "number" and dt > 0 and dt < 0.25 then dt else (1 / 60)
     anim_t += safe_dt
+    focus_clock += safe_dt
 
     ensure_registered()
 
-    -- Monitor screen_state() home_clear_generation & tile launches
+    -- Monitor screen_state() focus, home_clear_generation & tile launches
     if vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table" then
         if type(vise.gameui.phone.screen_state) == "function" then
             local ok_s, st = pcall(vise.gameui.phone.screen_state)
@@ -1202,34 +1241,43 @@ function AppPhone.step(dt: number, snap: any, engine: any)
                 cached_home_active = (st.home_active == true)
                 local cg = tonumber(st.home_clear_generation) or -1
                 if last_home_clear_gen >= 0 and cg ~= last_home_clear_gen and in_ours and not offline_override then
-                    leave_screen()
+                    leave_screen("home returned")
                 end
                 last_home_clear_gen = cg
-            end
-        end
-
-        if claim ~= nil and claim.app_id ~= nil and type(vise.gameui.phone.app_poll) == "function" then
-            local ok_p, opened = pcall(vise.gameui.phone.app_poll, claim.app_id)
-            if ok_p and type(opened) == "number" and opened > 0 then
-                if opened ~= last_launches or not in_ours then
-                    last_launches = opened
-                    if phone_is_open(snap) then
-                        enter_screen()
-                        emit_ui_sfx("ui_tab", engine)
+                if claim ~= nil then
+                    if (st.focused_app_kind == "vise_app" and claim.app_id ~= nil and st.focused_app_id == claim.app_id)
+                        or (claim.stock_id ~= nil and st.focused_app_id == claim.stock_id) then
+                        focus_ours_at = focus_clock
+                    elseif st.focused_app_kind ~= "none" then
+                        focus_ours_at = nil
                     end
                 end
             end
         end
     end
 
+    -- Peek one UIEVENTS record every tick (detects BOTH opening cloned tile & closing)
+    local ev_res = poll_uievents(engine)
+    if ev_res == "OPEN" then
+        if phone_is_open(snap) then
+            enter_screen("event open")
+            emit_ui_sfx("ui_tab", engine)
+        end
+    elseif ev_res ~= nil and in_ours and not offline_override then
+        emit_ui_sfx("ui_back", engine)
+        leave_screen(ev_res)
+        return
+    elseif not in_ours and claim ~= nil and claim.app_id ~= nil then
+        -- Fallback launch detection if app_poll fired without a matching peek window
+        if count_launches() > 0 and phone_is_open(snap) then
+            enter_screen("app_poll")
+            emit_ui_sfx("ui_tab", engine)
+        end
+    end
+
     if in_ours and not offline_override then
         if not phone_is_open(snap) and has_gameui() then
-            leave_screen()
-            return
-        end
-        if poll_uievents() then
-            emit_ui_sfx("ui_back", engine)
-            leave_screen()
+            leave_screen("phone closed")
             return
         end
         hold_navigation()
