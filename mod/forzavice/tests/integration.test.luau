@@ -198,6 +198,11 @@ T.test("AppPhone 3D handset RT stays strictly <= 320 sprites across all 4 tabs a
     T.equal(r4[3].step_count, 7)
     T.equal(r4[3].detail, "16%")
 
+    -- Advance past open_guard_ticks (4 ticks) before testing input
+    for _ = 1, 5 do
+        AppPhone.step(0.016, Engine.snapshot, Engine)
+    end
+
     -- Step Toggle Key O -> U via RIGHT
     T.hold("RIGHT")
     vise.wait(0)

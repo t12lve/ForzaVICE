@@ -104,17 +104,13 @@ local loaded_pics: { [string]: { key: string, hash: number } } = {}
 local pics_attempted = false
 local claim: any = nil
 local claim_attempted = false
-local text_horizon_hash: number? = nil
-local text_override_hash: number? = nil
+local reg_warned = false
+local reg_retry_accum = 0.0
 local overlay_claimed = false
 local offline_override = false
 local last_home_clear_gen = -1
-local last_launches = 0
 local in_ours = false
-local grid_focus_tile = 0
-local focus_ours_at: number? = nil
-local focus_clock = 0.0
-local FOCUS_KEPT_S = 2.0
+local open_guard_ticks = 0
 
 -- Active 3D handset render-target state
 type RtState = {
@@ -254,37 +250,8 @@ local function find_sfx_step_idx(vol: number, steps: { number }): number
 end
 
 -- ---------------------------------------------------------------------------
--- Picture preload, text overrides, and stock-clone registration
+-- Picture preload and dedicated custom tile registration (3-arg app_add, NO stock clone!)
 -- ---------------------------------------------------------------------------
-
-local function apply_text_overrides()
-    if not has_gameui() then
-        return
-    end
-    if type(vise.gameui.text_set) == "function" then
-        local h = vise.joaat(APP_LABEL)
-        pcall(vise.gameui.text_set, h, APP_LABEL)
-        text_horizon_hash = h
-    end
-    if claim ~= nil and type(claim.label_hash) == "number" and claim.label_hash ~= 0 and type(vise.gameui.text_override) == "function" then
-        pcall(vise.gameui.text_override, claim.label_hash, APP_LABEL)
-        text_override_hash = claim.label_hash
-    end
-end
-
-local function clear_text_overrides()
-    if not (vise and type(vise.gameui) == "table") then
-        return
-    end
-    if text_override_hash ~= nil and type(vise.gameui.text_clear) == "function" then
-        pcall(vise.gameui.text_clear, text_override_hash)
-    end
-    if text_horizon_hash ~= nil and type(vise.gameui.text_clear) == "function" then
-        pcall(vise.gameui.text_clear, text_horizon_hash)
-    end
-    text_override_hash = nil
-    text_horizon_hash = nil
-end
 
 local function preload_pictures()
     if pics_attempted or not has_gameui() or type(vise.gameui.picture_load) ~= "function" then
@@ -303,25 +270,36 @@ local function preload_pictures()
 end
 
 local function ensure_registered()
-    if claim_attempted or not has_gameui() then
+    if claim ~= nil or claim_attempted or not has_gameui() then
         return
     end
     preload_pictures()
-    claim_attempted = true
+    if type(vise.gameui.phone) ~= "table" or type(vise.gameui.phone.app_add) ~= "function" then
+        return
+    end
     local icon_key = loaded_pics.icon and loaded_pics.icon.key or nil
-    local c, err = ClonePool.request({
-        key = APP_KEY,
-        name = APP_NAME,
-        label = APP_LABEL,
-        icon_key = icon_key,
-    })
-    if c ~= nil then
-        claim = c
-        apply_text_overrides()
-        vise.log(string.format("forzavice: native 3D handset tile claimed (stock=%d, app_id=%s, adopted=%s)",
-            c.stock_id, tostring(c.app_id), tostring(c.adopted)))
+    if icon_key == nil then
+        return
+    end
+    claim_attempted = true
+    -- 3-arg custom tile: VISE isolates focus/launch from all stock apps (NEVER clones Messages!).
+    local ok_add, id, err = pcall(vise.gameui.phone.app_add, APP_NAME, APP_LABEL, icon_key)
+    if ok_add and type(id) == "number" and id ~= 0 then
+        claim = {
+            key = APP_KEY,
+            name = APP_NAME,
+            app_id = id,
+            stock_id = nil,
+            label_hash = 0,
+            adopted = false,
+        }
+        vise.log(string.format("forzavice: native 3D handset custom tile registered (app_id=%d)", id))
     else
-        vise.log("forzavice: phone clone claim deferred: " .. tostring(err))
+        claim_attempted = false
+        if not reg_warned then
+            reg_warned = true
+            vise.log("forzavice: custom phone tile deferred: " .. tostring(err or id))
+        end
     end
 end
 
@@ -458,15 +436,16 @@ local function count_launches(): number
     return n
 end
 
-local function poll_uievents(engine: any?): string?
-    if not has_natives() then
+-- Strictly used ONLY while Horizon owns the handset (`in_ours == true`) to catch Back/Close
+-- and suppress stray stock actions. NEVER peeks or intercepts stock app opens (e.g. Messages)!
+local function poll_uievents_while_open(): string?
+    if not in_ours or offline_override or not has_natives() then
         return nil
     end
     local ok_p, pending = pcall(vise.native.call, N_UI_PENDING, "u32->b", PHONE_CHANNEL)
     if not ok_p or not pending then
         return nil
     end
-    local stale_launches = count_launches()
     local ok_m, got = pcall(vise.native.call, N_UI_PEEK, "u32,buf->b", PHONE_CHANNEL, evt_buf)
     if not ok_m or not got then
         return nil
@@ -475,30 +454,12 @@ local function poll_uievents(engine: any?): string?
     local msg_type = buffer.readu32(evt_buf, 0)
     local arg = buffer.readu32(evt_buf, 8)
 
-    if msg_type == MSG_FOCUS then
-        if arg ~= 0 then
-            grid_focus_tile = arg
-            if in_ours and not offline_override then
-                return "tile focus"
-            end
-        end
-    elseif msg_type == MSG_ACTION and arg == ACTION_OPEN and not in_ours then
-        local ours_recently = focus_ours_at ~= nil and (focus_clock - focus_ours_at) <= FOCUS_KEPT_S
-        local grid_ours = claim ~= nil and (
-            (claim.app_id ~= nil and grid_focus_tile == claim.app_id)
-            or (claim.stock_id ~= nil and grid_focus_tile == claim.stock_id)
-        )
-        if stale_launches > 0 or ours_recently or grid_ours then
-            return "OPEN"
-        end
-    elseif msg_type == MSG_ACTION and arg == ACTION_CLOSE then
-        if in_ours and not offline_override then
-            return "closed"
-        end
-    elseif in_ours and not offline_override and msg_type == MSG_ACTION and arg == ACTION_BACK then
+    if msg_type == MSG_ACTION and arg == ACTION_CLOSE then
+        return "closed"
+    elseif msg_type == MSG_ACTION and arg == ACTION_BACK then
         return "back"
-    elseif in_ours and not offline_override and msg_type == MSG_ACTION then
-        -- Pop non-OPEN/BACK/CLOSE stock actions while Horizon owns the handset
+    elseif msg_type == MSG_ACTION then
+        -- Pop non-BACK/CLOSE stock actions while Horizon owns the handset
         pcall(vise.native.call, N_UI_POP, "u32->", PHONE_CHANNEL)
     end
     return nil
@@ -510,8 +471,8 @@ local function enter_screen(reason: string?)
     end
     in_ours = true
     AppPhone.visible = true
+    open_guard_ticks = 4
     set_overlay(true)
-    apply_text_overrides()
     last_sig = ""
     local ent = locate_handset()
     if ent ~= nil then
@@ -1229,11 +1190,16 @@ end
 function AppPhone.step(dt: number, snap: any, engine: any)
     local safe_dt = if type(dt) == "number" and dt > 0 and dt < 0.25 then dt else (1 / 60)
     anim_t += safe_dt
-    focus_clock += safe_dt
 
-    ensure_registered()
+    if claim == nil then
+        reg_retry_accum += safe_dt
+        if not reg_warned or reg_retry_accum >= 2.0 then
+            reg_retry_accum = 0.0
+            ensure_registered()
+        end
+    end
 
-    -- Monitor screen_state() focus, home_clear_generation & tile launches
+    -- Monitor home_active & home_clear_generation
     if vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table" then
         if type(vise.gameui.phone.screen_state) == "function" then
             local ok_s, st = pcall(vise.gameui.phone.screen_state)
@@ -1244,34 +1210,22 @@ function AppPhone.step(dt: number, snap: any, engine: any)
                     leave_screen("home returned")
                 end
                 last_home_clear_gen = cg
-                if claim ~= nil then
-                    if (st.focused_app_kind == "vise_app" and claim.app_id ~= nil and st.focused_app_id == claim.app_id)
-                        or (claim.stock_id ~= nil and st.focused_app_id == claim.stock_id) then
-                        focus_ours_at = focus_clock
-                    elseif st.focused_app_kind ~= "none" then
-                        focus_ours_at = nil
-                    end
-                end
             end
         end
     end
 
-    -- Peek one UIEVENTS record every tick (detects BOTH opening cloned tile & closing)
-    local ev_res = poll_uievents(engine)
-    if ev_res == "OPEN" then
-        if phone_is_open(snap) then
-            enter_screen("event open")
-            emit_ui_sfx("ui_tab", engine)
-        end
-    elseif ev_res ~= nil and in_ours and not offline_override then
-        emit_ui_sfx("ui_back", engine)
-        leave_screen(ev_res)
-        return
-    elseif not in_ours and claim ~= nil and claim.app_id ~= nil then
-        -- Fallback launch detection if app_poll fired without a matching peek window
+    -- Dedicated custom tile launch detection strictly via app_poll(app_id) (NEVER collides with Messages!)
+    if not in_ours and claim ~= nil and claim.app_id ~= nil then
         if count_launches() > 0 and phone_is_open(snap) then
             enter_screen("app_poll")
             emit_ui_sfx("ui_tab", engine)
+        end
+    elseif in_ours and not offline_override then
+        local ev_res = poll_uievents_while_open()
+        if ev_res ~= nil then
+            emit_ui_sfx("ui_back", engine)
+            leave_screen(ev_res)
+            return
         end
     end
 
@@ -1301,12 +1255,17 @@ function AppPhone.step(dt: number, snap: any, engine: any)
     end
 
     -- Input navigation (tracks keyboard vs gamepad for native bottom-right prompts)
+    if open_guard_ticks > 0 then
+        open_guard_ticks -= 1
+        AppPhone.render_frame(snap)
+        return
+    end
     local k_back = vise.input.just_pressed("BACKSPACE") or vise.input.just_pressed("R")
     local p_back = vise.input.pad_just_pressed("B")
     if k_back or p_back then
         last_input_pad = p_back and not k_back
         emit_ui_sfx("ui_back", engine)
-        leave_screen()
+        leave_screen("key back")
         return
     end
     local k_ql, p_lb = vise.input.just_pressed("Q"), vise.input.pad_just_pressed("LB")
@@ -1362,12 +1321,13 @@ end
 
 function AppPhone.unload()
     leave_screen()
-    clear_text_overrides()
     if claim ~= nil then
         if claim.app_id ~= nil and vise and type(vise.gameui) == "table" and type(vise.gameui.phone) == "table" and type(vise.gameui.phone.app_remove) == "function" then
             pcall(vise.gameui.phone.app_remove, claim.app_id)
         end
-        ClonePool.release(claim.key)
+        if claim.stock_id ~= nil then
+            ClonePool.release(claim.key)
+        end
         claim = nil
     end
     if vise and type(vise.gameui) == "table" and type(vise.gameui.picture_release) == "function" then
@@ -1378,6 +1338,8 @@ function AppPhone.unload()
     table.clear(loaded_pics)
     pics_attempted = false
     claim_attempted = false
+    reg_warned = false
+    reg_retry_accum = 0.0
 end
 
 function AppPhone.destroy()
