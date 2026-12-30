@@ -1,0 +1,29 @@
+# Build outputs (shipped as GitHub Release assets, never committed)
+dist/
+installeur/_deps_vise/
+
+# Local QA workspace: captures, sandbox data, logs, pids, save backups
+essai/
+sauvegarde_protegee/
+promo/plates_v2/
+
+# Any save file or save copy, tokens and secrets
+*.sav
+*.sav.*
+*.bak
+.env
+.env.*
+*.pem
+*.key
+*token*
+*secret*
+
+# Raw generation sources (large, reproducible)
+marque/*_raw.png
+
+# Python / OS / editor noise
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db

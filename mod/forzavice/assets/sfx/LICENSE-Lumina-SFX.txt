@@ -1,0 +1,50 @@
+Lumina SFX — License & Attribution Notice (bundled with ForzaVICE v2.0)
+
+This folder includes sound assets created and rendered using Lumina SFX
+(https://github.com/LuminaBench/lumina-sfx), copyright (c) 2026 LuminaBench contributors.
+
+Tactile UI audio recipes used:
+  - ui_focus.wav       <- settings-focus-felt-tick
+  - ui_step.wav        <- settings-slider-knurled-index
+  - ui_tab.wav         <- settings-tab-walnut-detent
+  - ui_toggle_on.wav   <- settings-toggle-engage-brass
+  - ui_toggle_off.wav  <- settings-toggle-off-cork
+  - ui_back.wav        <- settings-back-suede-release
+  - drift_tick.wav     <- settings-subtab-porcelain-tip
+
+Underlying Freesound CC0-1.0 source recordings referenced by those recipes
+remain available under CC0-1.0 / Public Domain terms.
+
+-------------------------------------------------------------------------------
+1. Engine, DSP & Software — MIT License
+
+Copyright (c) 2026 LuminaBench contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+2. Sound Library — Lumina Open Game Audio License 1.0
+
+Copyright (c) 2026 LuminaBench contributors.
+
+These sounds are licensed for use inside ForzaVICE under the royalty-free
+Lumina Open Game Audio License 1.0 (commercial or personal games, mods, apps,
+videos, and interactive demos). Do not extract, rebrand, or redistribute these
+rendered audio assets as a standalone competing SFX pack, sample library,
+training dataset, or Agent Skill.

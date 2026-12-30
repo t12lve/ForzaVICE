@@ -1,0 +1,34 @@
+name: Publish to GTA 6 Mods
+
+# Needs the numeric mod id: after the first manual upload on gta6mods.site,
+# copy .gta6mods/mod.yml.example to .gta6mods/mod.yml and set `mod:`.
+on:
+  release:
+    types: [published]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 't12lve/ForzaVICE'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the installer ZIP from the release
+        if: hashFiles('.gta6mods/mod.yml') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh release download "${{ github.event.release.tag_name }}" \
+            -p "ForzaVICE-v*-Installer.zip" \
+            -D dist
+
+      - name: Publish to gta6mods.site
+        if: hashFiles('.gta6mods/mod.yml') != ''
+        uses: gta6mods-site/publish@v1
+        with:
+          file: dist/ForzaVICE-v*-Installer.zip

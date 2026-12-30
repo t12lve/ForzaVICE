@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForzaVICE guide</title>
+<link rel="alternate" hreflang="fr" href="https://t12lve.github.io/ForzaVICE/fr/GUIDE.html">
+<link rel="stylesheet" href="site.css"></head><body>
+<nav><div class="wrap"><b>FORZA<span>VICE</span></b><span class="sp"></span><a class="l" href="./">Home</a><a class="l" href="fr/GUIDE.html">Français</a><a class="l" href="https://github.com/t12lve/ForzaVICE">GitHub</a></div></nav>
+<main class="wrap">
+<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">User <span>guide</span></h1><p>ForzaVICE v2.0.0 for GTA VI 1.0.2.1, offline story mode.</p>
+<ul class="toc"><li><a href="#install">Install</a></li><li><a href="#play">Playing</a></li><li><a href="#skills">Skills</a></li><li><a href="#multiplier">Multiplier</a></li><li><a href="#song">Skill Song</a></li><li><a href="#perks">Perks</a></li><li><a href="#phone">Horizon app</a></li><li><a href="#rivals">Leaderboard</a></li><li><a href="#lang">Languages and sound</a></li><li><a href="#fix">Troubleshooting</a></li><li><a href="#credits">Credits</a></li></ul></div>
+
+<h2 id="install">Install</h2>
+<h3>Requirements</h3>
+<p>GTA VI through the Tequila launcher, and <b>VISE 1.2 or newer</b> (the installer can add the VISE runtime for you if it is missing). Close the game first.</p>
+<h3>Option 1: the installer (recommended)</h3>
+<ol><li>Run <code>ForzaVICE-Setup-v2.0.0.exe</code>.</li>
+<li>The wizard detects your <b>launcher folder</b> (the one with <code>tequila.exe</code>) and your <b>GTA VI folder</b> (the one with <code>data\ttdb</code>) and shows both. Browse if either is wrong.</li>
+<li>On the components page, anything you already have is unchecked, anything missing is checked: VISE Runtime and Luau, the VISE overlay (<code>enable_overlay = true</code>, patched without touching your other keys), and the optional keyboard/mouse and VFS plugins.</li>
+<li>Start the game with the launcher's PLAY button.</li></ol>
+<h3>Option 2: portable ZIP</h3>
+<p>Extract <code>ForzaVICE.zip</code> and double-click <code>Installer.cmd</code>. For control, run <code>installer.ps1</code> with <code>-Lanceur</code>, <code>-Jeu</code>, <code>-InstallVise</code>, <code>-EnableOverlay</code>, <code>-InstallMnk</code>, <code>-InstallVfs</code> or <code>-Retirer</code> (remove).</p>
+<h3>Uninstall</h3>
+<p>Windows Installed Apps, or <code>Uninstall.cmd</code>. Only <code>packages\forzavice</code> is removed. VISE, <code>vise.ini</code> and your other mods stay.</p>
+
+<h2 id="play">Playing</h2>
+<table><tr><th>Action</th><th>Keyboard</th><th>Pad</th></tr>
+<tr><td>Mod on/off</td><td><kbd>O</kbd> (rebindable)</td><td><kbd>RB</kbd> + <kbd>Down</kbd></td></tr>
+<tr><td>Open Horizon</td><td>Phone, then the Horizon tile</td><td>Phone, then the Horizon tile</td></tr>
+<tr><td>Tabs</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td><kbd>LB</kbd> / <kbd>RB</kbd></td></tr>
+<tr><td>Move / adjust / select / back</td><td>Arrows / <kbd>Enter</kbd> / <kbd>Backspace</kbd></td><td>D-Pad / <kbd>A</kbd> / <kbd>B</kbd></td></tr></table>
+<p>While you drive, skills pop up as a single capsule at a time and feed one chain. Keep going to push the multiplier. Stop, crash or let the timer drain and the chain is banked or broken.</p>
+<div class="note">The mod does nothing on foot except show Horizon and banner results. It never changes handling, speed or money.</div>
+
+<h2 id="skills">Skills</h2>
+<div class="grid">
+<div class="card"><h3>Drift and E-Drift</h3>Slide at speed and angle. A handbrake entry makes it an E-Drift. Points stream while you hold it, with milestone pops.</div>
+<div class="card"><h3>Near Miss</h3>Pass traffic closely at speed, more points oncoming. Per-target cooldown.</div>
+<div class="card"><h3>Wreckage</h3>Smash light props at speed. It never breaks the chain.</div>
+<div class="card"><h3>Air and Barrel Roll</h3>Land upright after real air time. 310 degrees of roll in the air earns Barrel Roll.</div>
+<div class="card"><h3>Speed and Drafting</h3>Hold high clean speed. Sit in a moving car's slipstream.</div>
+<div class="card"><h3>Clean Racing and Overtake</h3>Stay on the road without a scrape, and pass moving cars cleanly.</div>
+</div>
+<p>Combos: <b>Lucky Escape</b>, <b>Sideswipe</b>, <b>Daredevil</b>, <b>Threading the Needle</b>, <b>Kangaroo</b>, <b>Burnout</b>. Each skill has four tiers, up to Ultimate.</p>
+
+<h2 id="multiplier">Multiplier and banking</h2>
+<p>The badge counts the multiplier from <b>x1.0 to x5.0</b>, with a countdown edge that drains in about 5 seconds. Each new skill refills it. A hard crash breaks the chain (shown in red). Letting it expire or stopping banks your points into <b>Total banked</b>. Variety (different skills in one chain) adds a bonus.</p>
+
+<h2 id="song">Skill Song</h2>
+<p>An unlocked perk. Start it from the Summary tab (or let it trigger on a radio track change). For 3 minutes your multiplier is doubled, up to x10 and x12, with a heartbeat emblem on screen. Cooldown is 6 minutes.</p>
+
+<h2 id="perks">Perks</h2>
+<p>Perks unlock for good, and you can switch each on or off in Horizon. Each needs <b>both</b> numbers.</p>
+<table><tr><th>Perk</th><th>Effect</th><th class="n">Total banked</th><th class="n">Best chain</th></tr>
+<tr><td>Cool Head</td><td>Longer chain timer (5.0 to 6.5 s)</td><td class="n">150,000</td><td class="n">25,000</td></tr>
+<tr><td>Overdrive &times;6</td><td>Multiplier cap x5 to x6</td><td class="n">450,000</td><td class="n">50,000</td></tr>
+<tr><td>Slide Master</td><td>+20% on Drift, E-Drift, Near Miss</td><td class="n">1,000,000</td><td class="n">85,000</td></tr>
+<tr><td>Second Chance</td><td>Absorbs one fatal crash per chain</td><td class="n">2,000,000</td><td class="n">130,000</td></tr>
+<tr><td>Skill Song &times;2</td><td>The 3-minute doubler</td><td class="n">3,500,000</td><td class="n">180,000</td></tr>
+<tr><td>Vice Legend</td><td>+25% on Ultimate skills, fast bank on a 2.5 s brake stop</td><td class="n">6,000,000</td><td class="n">250,000</td></tr></table>
+
+<h2 id="phone">The Horizon phone app</h2>
+<p>Horizon is not an overlay. It draws on the real in-hand 3D handset screen (690&times;1206 render target), so it tilts with the phone and sits under the bezel and your thumb. It claims a spare stock app screen through a session-only clone pool, compatible with More App Slots, and gives it back when you close it or unload the mod.</p>
+<img src="media/proof_phone_bezel_closeup.jpg" alt="Close-up of Horizon on the 3D phone glass" style="max-width:360px" loading="lazy">
+<table><tr><th>Tab</th><th>What it shows</th></tr>
+<tr><td>Overview</td><td>Mod toggle, best chain, total banked, your rank (#n / total), Skill Song start</td></tr>
+<tr><td>Perks</td><td>The six perks, locked ones show both thresholds</td></tr>
+<tr><td>Drivers</td><td>The leaderboard</td></tr>
+<tr><td>Settings</td><td>Stepped controls: toggle key (8 stops), language (10), SFX volume (7), subtle UI sounds, vibration, best jump, reset</td></tr></table>
+<p>Bottom-right prompts follow the GTA VI style and switch between keyboard and pad.</p>
+
+<h2 id="rivals">Leaderboard (spoiler-free)</h2>
+<p>You race real GTA VI characters, revealed as your story reaches them, plus four VIPs always present: <b>t12lve</b>, <b>Vakco</b>, <b>Sw3tch</b>, <b>Octet</b>. Chapter 1: Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton. Chapter 2: Dre'Quan Priest, Lori Heder. Chapter 3: Boobie Ike, Bae-Luxe, Roxy, Raul Bautista. Chapter 4: Shanese.</p>
+<div class="note">Your chapter is read once at boot, strictly read-only. ForzaVICE never calls any save, reset or flow-advance function, and never writes a <code>.sav</code>. If it cannot tell, it assumes chapter 1. Your scores live in <code>scripts\.data\forzavice.json</code>.</div>
+
+<h2 id="lang">Languages and sound</h2>
+<p>Pick fr, en, es, de, it, pt, nl, pl, tr or ru in Settings. Scoring sounds and a few quiet tactile UI clicks come from Lumina SFX. Volume starts at 16% (steps 0, 8, 16, 30, 50, 75, 100). The UI clicks can be turned off separately.</p>
+
+<h2 id="fix">Troubleshooting</h2>
+<table><tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>No HUD at all</td><td>Set <code>enable_overlay = true</code> in <code>vise.ini</code> (the installer offers it). Check the mod is on with <kbd>O</kbd>.</td></tr>
+<tr><td>No Horizon tile</td><td>Needs VISE 1.2+. Check <code>vise.log</code> for "native 3D handset tile claimed". Close and reopen the phone.</td></tr>
+<tr><td>Key does nothing</td><td>Another mod may use it. Rebind in Settings, or choose NONE and use RB + Down.</td></tr>
+<tr><td>Installer says the game is running</td><td>Close the game and the launcher's game process, then retry.</td></tr>
+<tr><td>Reset everything</td><td>Settings, Reset records. Or delete <code>scripts\.data\forzavice.json</code>.</td></tr></table>
+
+<h2 id="credits">Credits</h2>
+<p>ForzaVICE by t12lve, GPL-3.0-or-later. VISE by letilav0 (MIT). In-handset render-target pattern after Grosskeks (VIPhoneApp). Sounds from Lumina SFX (MIT). Archivo font (OFL). Not affiliated with Rockstar Games, Take-Two or Playground Games.</p>
+</main>
+<footer><div class="wrap"><a href="https://github.com/t12lve/ForzaVICE/releases/latest">Latest release</a></div></footer>
+</body></html>
