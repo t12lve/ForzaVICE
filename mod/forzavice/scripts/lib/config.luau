@@ -5,7 +5,7 @@
 local Config = {}
 
 Config.MOD_ID = "forzavice"
-Config.VERSION = "2.1.0"
+Config.VERSION = "2.1.1"
 Config.STORAGE_KEY = "forzavice_state"
 
 Config.TOGGLE_KEYS = { "O", "U", "Y", "NUMPAD7", "NUMPAD8", "NUMPAD9", "PAUSE", "NONE" }
@@ -301,6 +301,7 @@ Config.LEADERBOARD = {
         { id = "t12lve", name = "t12lve", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 265000, total_score = 5400000, specialty = "all", max_total = 9500000 },
         { id = "vakco", name = "Vakco", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 195000, total_score = 3200000, specialty = "drift", max_total = 6500000 },
         { id = "sw3tch", name = "Sw3tch", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 155000, total_score = 2150000, specialty = "speed", max_total = 5200000 },
+        { id = "pink_rabbit", name = "Pink Rabbit", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 140000, total_score = 1750000, specialty = "air", max_total = 4600000 },
         { id = "octet", name = "Octet", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 120000, total_score = 1350000, specialty = "nearmiss", max_total = 4000000 },
 
         -- Chapter 1

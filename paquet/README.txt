@@ -1,5 +1,9 @@
-FORZAVICE v2.1.0
+FORZAVICE v2.1.1
 Forza Horizon-style Skill Chain & Multiplier HUD mod for GTA VI (offline story mode).
+
+WHAT'S NEW IN v2.1.1
+- Fully isolated "Horizon" phone app: dedicated 3-arg custom tile (no Messages stock clone, zero collision with any native phone app) + open input debounce.
+- New always-visible VIP rival on the leaderboard: Pink Rabbit (alongside t12lve, Vakco, Sw3tch, Octet).
 
 WHAT'S NEW IN v2.1.0
 - Fixed the "Horizon" phone icon / tile: real GTA VI 1.0.2.1 stock IDs (Settings 2768156407 as last resort), dynamic home_apps/unlocked_apps learning, reliable opening via ACTION_OPEN and app_poll.
@@ -9,7 +13,7 @@ WHAT'S NEW IN v2.1.0
 WHAT'S NEW IN v2.0.0
 - 10 idiomatic languages (FR, EN, ES, DE, IT, PT, NL, PL, TR, RU), selectable via stepped control in Horizon -> Settings.
 - Default toggle key changed from F3 to O (conflict-free), rebindable in-phone: O, U, Y, NUM 7, NUM 8, NUM 9, PAUSE, NONE (gamepad: RB + Down).
-- Spoiler-free leaderboard: real GTA VI campaign characters dynamically gated by story chapter (strictly read-only once at boot, zero save writes) + always-visible VIPs: Vakco, Octet, Sw3tch, t12lve.
+- Spoiler-free leaderboard: real GTA VI campaign characters dynamically gated by story chapter (strictly read-only once at boot, zero save writes) + 5 always-visible VIPs: t12lve, Vakco, Sw3tch, Pink Rabbit, Octet.
 - 6 demanding Perks (dual AND gate: total banked AND best chain): Cool Head (150k / 25k), Overdrive ×6 (450k / 50k), Slide Master (1M / 85k), Second Chance (2M / 130k), Skill Song ×2 (3.5M / 180k), Vice Legend (6M / 250k).
 - Native "Horizon" app drawn directly on the real 3D smartphone screen (690×1206 render target, zero 2D overlay, More App Slots compatible via phone_clone_pool, native bottom-right prompts), always in dark mode (#121317) with subtle animated gradient and animated ForzaVICE logo.
 - Lumina SFX (MIT): default volume 16% (7 steps), 7 subtle tactile UI cues toggleable in Settings.
@@ -18,7 +22,7 @@ WHAT'S NEW IN v2.0.0
 
 INSTALL
 Recommended (standalone wizard with smart VISE dependency detection):
-  Run ForzaVICE-Setup-v2.1.0.exe.
+  Run ForzaVICE-Setup-v2.1.1.exe.
   It auto-detects both your launcher (tequila.exe) and your GTA VI game folder,
   pre-checks only missing VISE dependencies, and leaves existing configs intact.
 

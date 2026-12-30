@@ -178,12 +178,17 @@ T.test("AppPhone 3D handset RT stays strictly <= 320 sprites across all 4 tabs a
     AppPhone.step(0.016, Engine.snapshot, Engine)
     local ch1_count = #AppPhone.get_rows_for_test()
     local saw_vip = false
+    local saw_pink_rabbit = false
     for _, row in AppPhone.get_rows_for_test() do
         if string.find(row.label, "Vakco", 1, true) or string.find(row.label, "t12lve", 1, true) then
             saw_vip = true
         end
+        if string.find(row.label, "Pink Rabbit", 1, true) then
+            saw_pink_rabbit = true
+        end
     end
     T.equal(saw_vip, true)
+    T.equal(saw_pink_rabbit, true)
     Engine.set_chapter(4)
     AppPhone.step(0.016, Engine.snapshot, Engine)
     T.truthy(#AppPhone.get_rows_for_test() > ch1_count)

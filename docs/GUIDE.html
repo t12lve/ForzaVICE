@@ -5,14 +5,14 @@
 <link rel="stylesheet" href="site.css"></head><body>
 <nav><div class="wrap"><b>FORZA<span>VICE</span></b><span class="sp"></span><a class="l" href="./">Home</a><a class="l" href="fr/GUIDE.html">Français</a><a class="l" href="https://github.com/t12lve/ForzaVICE">GitHub</a></div></nav>
 <main class="wrap">
-<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">User <span>guide</span></h1><p>ForzaVICE v2.1.0 for GTA VI 1.0.2.1, offline story mode.</p>
+<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">User <span>guide</span></h1><p>ForzaVICE v2.1.1 for GTA VI 1.0.2.1, offline story mode.</p>
 <ul class="toc"><li><a href="#install">Install</a></li><li><a href="#play">Playing</a></li><li><a href="#skills">Skills</a></li><li><a href="#multiplier">Multiplier</a></li><li><a href="#song">Skill Song</a></li><li><a href="#perks">Perks</a></li><li><a href="#phone">Horizon app</a></li><li><a href="#rivals">Leaderboard</a></li><li><a href="#lang">Languages and sound</a></li><li><a href="#fix">Troubleshooting</a></li><li><a href="#credits">Credits</a></li></ul></div>
 
 <h2 id="install">Install</h2>
 <h3>Requirements</h3>
 <p>GTA VI through the Tequila launcher, and <b>VISE 1.2 or newer</b> (the installer can add the VISE runtime for you if it is missing). Close the game first.</p>
 <h3>Option 1: the installer (recommended)</h3>
-<ol><li>Run <code>ForzaVICE-Setup-v2.1.0.exe</code> (or extract <code>ForzaVICE-v2.1.0-Installer.zip</code> from the <a href="https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0">v2.1.0 release</a>).</li>
+<ol><li>Run <code>ForzaVICE-Setup-v2.1.1.exe</code> (or extract <code>ForzaVICE-v2.1.1-Installer.zip</code> from the <a href="https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1">v2.1.1 release</a>).</li>
 <li>The wizard detects your <b>launcher folder</b> (the one with <code>tequila.exe</code>) and your <b>GTA VI folder</b> (the one with <code>data\ttdb</code>) and shows both. Browse if either is wrong.</li>
 <li>On the components page, anything you already have is unchecked, anything missing is checked: VISE Runtime and Luau, the VISE overlay (<code>enable_overlay = true</code>, patched without touching your other keys), and the optional keyboard/mouse and VFS plugins.</li>
 <li>Start the game with the launcher's PLAY button.</li></ol>
@@ -60,7 +60,7 @@
 <tr><td>Vice Legend</td><td>+25% on Ultimate skills, fast bank on a 2.5 s brake stop</td><td class="n">6,000,000</td><td class="n">250,000</td></tr></table>
 
 <h2 id="phone">The Horizon phone app</h2>
-<p>Horizon is not an overlay. It draws on the real in-hand 3D handset screen (690&times;1206 render target), so it tilts with the phone and sits under the bezel and your thumb. It claims a spare stock app screen through a session-only clone pool, compatible with More App Slots, and gives it back when you close it or unload the mod. v2.1.0 uses the real GTA VI 1.0.2.1 stock app IDs, so the Horizon tile shows correctly in the home grid, with reliable open and back.</p>
+<p>Horizon is not an overlay. It draws on the real in-hand 3D handset screen (690&times;1206 render target), so it tilts with the phone and sits under the bezel and your thumb. Since v2.1.1 it registers as a dedicated VISE custom tile (no stock app clone, zero conflict with Messages or any native app) and restores the phone screen cleanly when you close it or unload the mod.</p>
 <img src="media/proof_phone_bezel_closeup.jpg" alt="Close-up of Horizon on the 3D phone glass" style="max-width:360px" loading="lazy">
 <table><tr><th>Tab</th><th>What it shows</th></tr>
 <tr><td>Overview</td><td>Mod toggle, best chain, total banked, your rank (#n / total), Skill Song start</td></tr>
@@ -70,7 +70,7 @@
 <p>Bottom-right prompts follow the GTA VI style and switch between keyboard and pad.</p>
 
 <h2 id="rivals">Leaderboard (spoiler-free)</h2>
-<p>You race real GTA VI characters, revealed as your story reaches them, plus four VIPs always present: <b>t12lve</b>, <b>Vakco</b>, <b>Sw3tch</b>, <b>Octet</b>. Chapter 1: Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton. Chapter 2: Dre'Quan Priest, Lori Heder. Chapter 3: Boobie Ike, Bae-Luxe, Roxy, Raul Bautista. Chapter 4: Shanese.</p>
+<p>You race real GTA VI characters, revealed as your story reaches them, plus five VIPs always present: <b>t12lve</b>, <b>Vakco</b>, <b>Sw3tch</b>, <b>Pink Rabbit</b>, <b>Octet</b>. Chapter 1: Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton. Chapter 2: Dre'Quan Priest, Lori Heder. Chapter 3: Boobie Ike, Bae-Luxe, Roxy, Raul Bautista. Chapter 4: Shanese.</p>
 <div class="note">Your chapter is read once at boot, strictly read-only. ForzaVICE never calls any save, reset or flow-advance function, and never writes a <code>.sav</code>. If it cannot tell, it assumes chapter 1. Your scores live in <code>scripts\.data\forzavice.json</code>.</div>
 
 <h2 id="lang">Languages and sound</h2>
@@ -79,7 +79,7 @@
 <h2 id="fix">Troubleshooting</h2>
 <table><tr><th>Problem</th><th>Fix</th></tr>
 <tr><td>No HUD at all</td><td>Set <code>enable_overlay = true</code> in <code>vise.ini</code> (the installer offers it). Check the mod is on with <kbd>O</kbd>.</td></tr>
-<tr><td>No Horizon tile</td><td>Needs VISE 1.2+. Check <code>vise.log</code> for "native 3D handset tile claimed". Close and reopen the phone.</td></tr>
+<tr><td>No Horizon tile</td><td>Needs VISE 1.2+. Check <code>vise.log</code> for "native 3D handset custom tile registered". Close and reopen the phone.</td></tr>
 <tr><td>Key does nothing</td><td>Another mod may use it. Rebind in Settings, or choose NONE and use RB + Down.</td></tr>
 <tr><td>Installer says the game is running</td><td>Close the game and the launcher's game process, then retry.</td></tr>
 <tr><td>Reset everything</td><td>Settings, Reset records. Or delete <code>scripts\.data\forzavice.json</code>.</td></tr></table>

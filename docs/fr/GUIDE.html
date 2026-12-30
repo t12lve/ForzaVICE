@@ -5,14 +5,14 @@
 <link rel="stylesheet" href="../site.css"></head><body>
 <nav><div class="wrap"><b>FORZA<span>VICE</span></b><span class="sp"></span><a class="l" href="./">Accueil</a><a class="l" href="../GUIDE.html">English</a><a class="l" href="https://github.com/t12lve/ForzaVICE">GitHub</a></div></nav>
 <main class="wrap">
-<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">Guide <span>d'utilisation</span></h1><p>ForzaVICE v2.1.0 pour GTA VI 1.0.2.1, solo hors ligne.</p>
+<div class="hero" style="padding-bottom:10px"><h1 style="font-size:46px">Guide <span>d'utilisation</span></h1><p>ForzaVICE v2.1.1 pour GTA VI 1.0.2.1, solo hors ligne.</p>
 <ul class="toc"><li><a href="#install">Installation</a></li><li><a href="#play">Jouer</a></li><li><a href="#skills">Prouesses</a></li><li><a href="#multiplier">Multiplicateur</a></li><li><a href="#song">Chanson de Prouesse</a></li><li><a href="#perks">Atouts</a></li><li><a href="#phone">Appli Horizon</a></li><li><a href="#rivals">Classement</a></li><li><a href="#lang">Langues et son</a></li><li><a href="#fix">Dépannage</a></li><li><a href="#credits">Crédits</a></li></ul></div>
 
 <h2 id="install">Installation</h2>
 <h3>Prérequis</h3>
 <p>GTA VI via le lanceur Tequila, et <b>VISE 1.2 ou plus récent</b> (l'installeur peut ajouter le runtime VISE s'il manque). Fermez d'abord le jeu.</p>
 <h3>Option 1 : l'installeur (recommandé)</h3>
-<ol><li>Lancez <code>ForzaVICE-Setup-v2.1.0.exe</code> (ou décompressez <code>ForzaVICE-v2.1.0-Installer.zip</code> depuis la <a href="https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0">release v2.1.0</a>).</li>
+<ol><li>Lancez <code>ForzaVICE-Setup-v2.1.1.exe</code> (ou décompressez <code>ForzaVICE-v2.1.1-Installer.zip</code> depuis la <a href="https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1">release v2.1.1</a>).</li>
 <li>L'assistant détecte votre <b>dossier du lanceur</b> (celui qui contient <code>tequila.exe</code>) et votre <b>zone d'installation de GTA VI</b> (celle qui contient <code>data\ttdb</code>) et affiche les deux. Parcourez si l'un des deux est faux.</li>
 <li>Sur la page des composants, ce que vous avez déjà est décoché, ce qui manque est coché : runtime VISE et Luau, overlay VISE (<code>enable_overlay = true</code>, modifié sans toucher à vos autres clés), et les plugins optionnels clavier/souris et VFS.</li>
 <li>Lancez le jeu avec le bouton JOUER du lanceur.</li></ol>
@@ -60,7 +60,7 @@
 <tr><td>Légende de Vice</td><td>+25 % sur les prouesses Ultimes, encaissement rapide après 2,5 s d'arrêt</td><td class="n">6 000 000</td><td class="n">250 000</td></tr></table>
 
 <h2 id="phone">L'appli Horizon</h2>
-<p>Horizon n'est pas un overlay. Elle s'affiche sur l'écran 3D du combiné tenu en main (render target 690&times;1206) : elle s'incline avec le téléphone et passe sous la bordure et votre pouce. Elle emprunte un écran d'appli d'origine libre via un pool de clones valable pour la session, compatible avec More App Slots, et le rend quand vous fermez ou déchargez le mod. La v2.1.0 utilise les vrais IDs d'apps stock GTA VI 1.0.2.1 : la tuile Horizon apparaît correctement dans la grille, avec ouverture et retour fiables.</p>
+<p>Horizon n'est pas un overlay. Elle s'affiche sur l'écran 3D du combiné tenu en main (render target 690&times;1206) : elle s'incline avec le téléphone et passe sous la bordure et votre pouce. Depuis la v2.1.1, elle s'enregistre comme tuile custom VISE dédiée (aucun clonage d'appli stock, zéro conflit avec Messages ou toute autre appli native) et rend proprement l'écran quand vous fermez ou déchargez le mod.</p>
 <img src="../media/proof_phone_bezel_closeup.jpg" alt="Gros plan d'Horizon sur la vitre 3D du téléphone" style="max-width:360px" loading="lazy">
 <table><tr><th>Onglet</th><th>Contenu</th></tr>
 <tr><td>Résumé</td><td>Activation du mod, meilleure chaîne, total encaissé, votre rang (n° / total), lancement de la Chanson de Prouesse</td></tr>
@@ -70,7 +70,7 @@
 <p>Les invites en bas à droite suivent le style de GTA VI et basculent entre clavier et manette.</p>
 
 <h2 id="rivals">Classement (sans spoiler)</h2>
-<p>Vous roulez contre de vrais personnages de GTA VI, révélés à mesure que votre histoire les rencontre, plus quatre VIP toujours présents : <b>t12lve</b>, <b>Vakco</b>, <b>Sw3tch</b>, <b>Octet</b>. Chapitre 1 : Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton. Chapitre 2 : Dre'Quan Priest, Lori Heder. Chapitre 3 : Boobie Ike, Bae-Luxe, Roxy, Raul Bautista. Chapitre 4 : Shanese.</p>
+<p>Vous roulez contre de vrais personnages de GTA VI, révélés à mesure que votre histoire les rencontre, plus cinq VIP toujours présents : <b>t12lve</b>, <b>Vakco</b>, <b>Sw3tch</b>, <b>Pink Rabbit</b>, <b>Octet</b>. Chapitre 1 : Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton. Chapitre 2 : Dre'Quan Priest, Lori Heder. Chapitre 3 : Boobie Ike, Bae-Luxe, Roxy, Raul Bautista. Chapitre 4 : Shanese.</p>
 <div class="note">Votre chapitre est lu une seule fois au démarrage, en lecture seule stricte. ForzaVICE n'appelle jamais de fonction de sauvegarde, de remise à zéro ni d'avance de scénario, et n'écrit jamais de <code>.sav</code>. S'il ne sait pas, il suppose le chapitre 1. Vos scores vivent dans <code>scripts\.data\forzavice.json</code>.</div>
 
 <h2 id="lang">Langues et son</h2>
@@ -79,7 +79,7 @@
 <h2 id="fix">Dépannage</h2>
 <table><tr><th>Problème</th><th>Solution</th></tr>
 <tr><td>Aucun HUD</td><td>Mettez <code>enable_overlay = true</code> dans <code>vise.ini</code> (l'installeur le propose). Vérifiez que le mod est actif avec <kbd>O</kbd>.</td></tr>
-<tr><td>Pas de tuile Horizon</td><td>VISE 1.2+ requis. Cherchez « native 3D handset tile claimed » dans <code>vise.log</code>. Fermez et rouvrez le téléphone.</td></tr>
+<tr><td>Pas de tuile Horizon</td><td>VISE 1.2+ requis. Cherchez « native 3D handset custom tile registered » dans <code>vise.log</code>. Fermez et rouvrez le téléphone.</td></tr>
 <tr><td>La touche ne fait rien</td><td>Un autre mod l'utilise peut-être. Changez-la dans Réglages, ou choisissez AUCUNE et utilisez RB + Bas.</td></tr>
 <tr><td>L'installeur dit que le jeu tourne</td><td>Fermez le jeu et son processus dans le lanceur, puis réessayez.</td></tr>
 <tr><td>Tout remettre à zéro</td><td>Réglages, Effacer les records. Ou supprimez <code>scripts\.data\forzavice.json</code>.</td></tr></table>

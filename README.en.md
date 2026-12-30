@@ -1,8 +1,13 @@
-# ForzaVICE v2.1.0
+# ForzaVICE v2.1.1
 
 Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI** (offline story mode, powered by [VISE](https://github.com/letilav0/VISE)).
 
 *[Version française → README.md](README.md)*
+
+## What's New in v2.1.1
+
+- **Fully isolated Horizon phone tile**: uses a dedicated 3-arg VISE custom tile (`app_add`, no stock app cloning such as Messages), zero collision with any native phone app, plus open input debounce.
+- **New VIP leaderboard rival**: **`Pink Rabbit`** joins the always-visible VIP drivers (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
 
 ## What's New in v2.1.0
 
@@ -28,7 +33,7 @@ Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI*
   | Second Chance *(absorbs 1 crash / chain)* | `2,000,000` | `130,000` |
   | Skill Song ×2 | `3,500,000` | `180,000` |
   | Vice Legend | `6,000,000` | `250,000` |
-- **Spoiler-free leaderboard (strictly read-only)**: real GTA VI campaign characters dynamically unlocked by chapter (read **once at boot, zero save writes**) plus 4 always-visible VIP drivers (**`Vakco`**, **`Octet`**, **`Sw3tch`**, **`t12lve`**).
+- **Spoiler-free leaderboard (strictly read-only)**: real GTA VI campaign characters dynamically unlocked by chapter (read **once at boot, zero save writes**) plus 5 always-visible VIP drivers (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
   - *Ch. 1*: Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton
   - *Ch. 2*: Dre'Quan Priest, Lori Heder
   - *Ch. 3*: Boobie Ike, Bae-Luxe, Roxy, Raul Bautista
@@ -41,7 +46,7 @@ Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI*
 
 ### Option 1 — Standalone Installer (Recommended)
 1. Close the game.
-2. Run **`ForzaVICE-Setup-v2.1.0.exe`** (or extract **`ForzaVICE-v2.1.0-Installer.zip`** from the [v2.1.0 release](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0)).
+2. Run **`ForzaVICE-Setup-v2.1.1.exe`** (or extract **`ForzaVICE-v2.1.1-Installer.zip`** from the [v2.1.1 release](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1)).
 3. The wizard auto-detects both:
    - your **launcher folder** (`tequila.exe`),
    - your **GTA VI game installation folder** (`data\ttdb` / `game_scarlett_master.exe`), editable if needed.

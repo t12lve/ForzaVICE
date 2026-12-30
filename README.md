@@ -1,8 +1,13 @@
-# ForzaVICE v2.1.0
+# ForzaVICE v2.1.1
 
 Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pour **GTA VI** (solo hors ligne, via [VISE](https://github.com/letilav0/VISE)).
 
 *[English version → README.en.md](README.en.md)*
+
+## Nouveautés v2.1.1
+
+- **Tuile téléphone Horizon 100 % isolée** : utilisation d'une tuile custom VISE dédiée (3 arguments `app_add`, sans cloner d'appli stock comme Messages), zéro conflit avec les applis natives du téléphone et délai anti-rebond à l'ouverture.
+- **Nouveau pilote VIP dans le classement** : **`Pink Rabbit`** rejoint les VIP toujours visibles (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
 
 ## Nouveautés v2.1.0
 
@@ -28,7 +33,7 @@ Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pou
   | 2e Chance *(1 crash absorbé / chaîne)* | `2 000 000` | `130 000` |
   | Chanson de Prouesse ×2 | `3 500 000` | `180 000` |
   | Légende de Vice | `6 000 000` | `250 000` |
-- **Classement sans spoiler (lecture seule stricte)** : vrais personnages de la campagne GTA VI débloqués dynamiquement selon votre chapitre (lu **une seule fois au démarrage, zéro écriture dans vos sauvegardes**) + 4 pilotes VIP toujours visibles (**`Vakco`**, **`Octet`**, **`Sw3tch`**, **`t12lve`**).
+- **Classement sans spoiler (lecture seule stricte)** : vrais personnages de la campagne GTA VI débloqués dynamiquement selon votre chapitre (lu **une seule fois au démarrage, zéro écriture dans vos sauvegardes**) + 5 pilotes VIP toujours visibles (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
   - *Chap. 1* : Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton
   - *Chap. 2* : Dre'Quan Priest, Lori Heder
   - *Chap. 3* : Boobie Ike, Bae-Luxe, Roxy, Raul Bautista
@@ -41,7 +46,7 @@ Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pou
 
 ### Option 1 — Installeur autonome (recommandé)
 1. Fermez le jeu.
-2. Lancez **`ForzaVICE-Setup-v2.1.0.exe`** (ou décompressez **`ForzaVICE-v2.1.0-Installer.zip`** depuis la [release v2.1.0](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.0)).
+2. Lancez **`ForzaVICE-Setup-v2.1.1.exe`** (ou décompressez **`ForzaVICE-v2.1.1-Installer.zip`** depuis la [release v2.1.1](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1)).
 3. L'installeur détecte automatiquement :
    - le **dossier de votre lanceur** (`tequila.exe`),
    - la **zone d'installation de GTA VI** (`data\ttdb` / `game_scarlett_master.exe`), modifiable si besoin.

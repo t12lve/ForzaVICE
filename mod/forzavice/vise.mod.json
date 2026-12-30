@@ -2,7 +2,7 @@
   "schema": "vise.mod.v1",
   "id": "forzavice",
   "name": "ForzaVICE",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": "t12lve",
   "entry": "scripts/main.luau",
   "load_order": 60

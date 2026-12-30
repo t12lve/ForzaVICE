@@ -513,10 +513,11 @@ T.test("spoiler-free chapter-gated leaderboard, always-visible VIPs, persistence
     end
 
     -- Default Ch.1: VIPs + Ch.1 visible, Ch.2/3/4 hidden (zero spoilers!)
-    T.equal(#Engine.snapshot.leaderboard, 9) -- 4 VIP + 4 Ch.1 + player
+    T.equal(#Engine.snapshot.leaderboard, 10) -- 5 VIP + 4 Ch.1 + player
     T.truthy(has_driver("t12lve") ~= nil and has_driver("t12lve").is_vip)
     T.truthy(has_driver("Vakco") ~= nil and has_driver("Vakco").is_vip)
     T.truthy(has_driver("Sw3tch") ~= nil and has_driver("Sw3tch").is_vip)
+    T.truthy(has_driver("Pink Rabbit") ~= nil and has_driver("Pink Rabbit").is_vip)
     T.truthy(has_driver("Octet") ~= nil and has_driver("Octet").is_vip)
     T.truthy(has_driver("Lucia Caminos") ~= nil)
     T.truthy(has_driver("Jason Duval") ~= nil)
@@ -528,14 +529,14 @@ T.test("spoiler-free chapter-gated leaderboard, always-visible VIPs, persistence
 
     -- Advance to Ch.2 -> Dre'Quan Priest & Lori Heder appear, Ch.3+ still hidden
     Engine.set_chapter(2)
-    T.equal(#Engine.snapshot.leaderboard, 11)
+    T.equal(#Engine.snapshot.leaderboard, 12)
     T.truthy(has_driver("Dre'Quan Priest") ~= nil)
     T.truthy(has_driver("Lori Heder") ~= nil)
     T.equal(has_driver("Raul Bautista"), nil)
 
-    -- Ch.4 -> all 15 real GTA VI / VIP drivers + player = 16
+    -- Ch.4 -> all 16 real GTA VI / VIP drivers + player = 17
     Engine.set_chapter(4)
-    T.equal(#Engine.snapshot.leaderboard, 16)
+    T.equal(#Engine.snapshot.leaderboard, 17)
     T.truthy(has_driver("Boobie Ike") ~= nil)
     T.truthy(has_driver("Bae-Luxe") ~= nil)
     T.truthy(has_driver("Roxy") ~= nil)
