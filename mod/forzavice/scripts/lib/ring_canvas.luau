@@ -29,6 +29,9 @@ local sdf_lut: buffer = buffer.create(W * H * 2)   -- signed dist * 16 + 32768 (
 local perim_lut: buffer = buffer.create(W * H * 2) -- perimeter u in 0..65535 clockwise from top-left
 
 local built_lut = false
+local fill_indices: { number } = {}
+local border_indices: { number } = {}
+local last_blink = -1.0
 local accum_s = 0.0
 local anim_t = 0.0
 local bounce_val = 0.0
@@ -107,6 +110,14 @@ local function build_lut()
             local u = rect_perimeter_u(lx, ly)
             buffer.writeu16(perim_lut, idx * 2, math.clamp(math.floor(u * 65535.0 + 0.5), 0, 65535))
             buffer.writeu32(pixels, idx * 4, 0)
+
+            -- Partition active pixels once so rasterize() skips ~45% transparent pixels
+            -- and only repaints inner fill when urgent blink state actually changes.
+            if sd >= BORDER_IN + 0.2 and sd <= BORDER_OUT + 1.0 then
+                table.insert(border_indices, idx)
+            elseif sd <= 1.0 then
+                table.insert(fill_indices, idx)
+            end
         end
     end
 end
@@ -185,18 +196,28 @@ local function rasterize(ratio: number, urgent: boolean, t: number)
     local sl = sdf_lut
     local pl = perim_lut
     local p_buf = pixels
-    local n = W * H
 
-    for idx = 0, n - 1 do
-        local sd = (buffer.readu16(sl, idx * 2) - 32768) * 0.0625
-        if sd > BORDER_OUT + 1.2 then
-            buffer.writeu32(p_buf, idx * 4, 0)
-            continue
+    -- 1) Inner solid skewed fill: only repaint when blink color actually changes (first draw or urgent flash)
+    if blink ~= last_blink then
+        last_blink = blink
+        for i = 1, #fill_indices do
+            local idx = fill_indices[i]
+            local sd = (buffer.readu16(sl, idx * 2) - 32768) * 0.0625
+            local fill_cov = math.clamp(0.75 - sd, 0.0, 1.0)
+            if fill_cov > 0.0 then
+                buffer.writeu32(p_buf, idx * 4, pack_rgba(fill_r, fill_g, fill_b, 250.0 * fill_cov))
+            else
+                buffer.writeu32(p_buf, idx * 4, 0)
+            end
         end
+    end
 
+    -- 2) Perimeter countdown trace: only iterate the ~1,400 border pixels (~8x faster than full 10,752-px sweep!)
+    for i = 1, #border_indices do
+        local idx = border_indices[i]
+        local sd = (buffer.readu16(sl, idx * 2) - 32768) * 0.0625
         local out_r, out_g, out_b, out_a = 0.0, 0.0, 0.0, 0.0
 
-        -- 1) Inner solid skewed Forza Yellow parallelogram fill (sd <= 0)
         if sd <= 1.0 then
             local fill_cov = math.clamp(0.75 - sd, 0.0, 1.0)
             if fill_cov > 0.0 then
@@ -207,46 +228,41 @@ local function rasterize(ratio: number, urgent: boolean, t: number)
             end
         end
 
-        -- 2) Perimeter countdown trace (0.4 <= sd <= 4.0)
-        if sd >= BORDER_IN + 0.2 and sd <= BORDER_OUT + 1.0 then
-            local cov_in = math.clamp((sd - (BORDER_IN + 0.2)) / 0.8, 0.0, 1.0)
-            local cov_out = math.clamp((BORDER_OUT + 0.8 - sd) / 0.9, 0.0, 1.0)
-            local bc = if cov_in < cov_out then cov_in else cov_out
-            if bc > 0.0 then
-                local pu = buffer.readu16(pl, idx * 2)
-                -- Smoked charcoal track underneath countdown edge
-                local tr_r, tr_g, tr_b, tr_a = CHAR_R, CHAR_G, CHAR_B, 140.0 * bc
+        local cov_in = math.clamp((sd - (BORDER_IN + 0.2)) / 0.8, 0.0, 1.0)
+        local cov_out = math.clamp((BORDER_OUT + 0.8 - sd) / 0.9, 0.0, 1.0)
+        local bc = if cov_in < cov_out then cov_in else cov_out
+        if bc > 0.0 then
+            local pu = buffer.readu16(pl, idx * 2)
+            local tr_r, tr_g, tr_b, tr_a = CHAR_R, CHAR_G, CHAR_B, 140.0 * bc
 
-                local fg_r, fg_g, fg_b, fg_a = tr_r, tr_g, tr_b, tr_a
-                if pu <= tip_u and tip_u > 0 then
-                    local dist_tip = tip_u - pu
-                    local tip_glow = math.clamp(1.0 - dist_tip / 2800.0, 0.0, 1.0)
-                    local head_aa = math.clamp(dist_tip / 450.0, 0.0, 1.0)
-                    -- Bright white specular leading tip fading into crisp Forza Yellow body
-                    local ar = YEL_R + (255.0 - YEL_R) * tip_glow
-                    local ag = YEL_G + (255.0 - YEL_G) * tip_glow
-                    local ab = YEL_B + (255.0 - YEL_B) * tip_glow
-                    local aa = 255.0 * bc * (0.45 + 0.55 * head_aa)
-                    local sa = aa / 255.0
-                    local da = tr_a / 255.0
-                    local oa = sa + da * (1.0 - sa)
-                    if oa > 0.001 then
-                        fg_r = (ar * sa + tr_r * da * (1.0 - sa)) / oa
-                        fg_g = (ag * sa + tr_g * da * (1.0 - sa)) / oa
-                        fg_b = (ab * sa + tr_b * da * (1.0 - sa)) / oa
-                        fg_a = oa * 255.0
-                    end
-                end
-
-                local sa = fg_a / 255.0
-                local da = out_a / 255.0
+            local fg_r, fg_g, fg_b, fg_a = tr_r, tr_g, tr_b, tr_a
+            if pu <= tip_u and tip_u > 0 then
+                local dist_tip = tip_u - pu
+                local tip_glow = math.clamp(1.0 - dist_tip / 2800.0, 0.0, 1.0)
+                local head_aa = math.clamp(dist_tip / 450.0, 0.0, 1.0)
+                local ar = YEL_R + (255.0 - YEL_R) * tip_glow
+                local ag = YEL_G + (255.0 - YEL_G) * tip_glow
+                local ab = YEL_B + (255.0 - YEL_B) * tip_glow
+                local aa = 255.0 * bc * (0.45 + 0.55 * head_aa)
+                local sa = aa / 255.0
+                local da = tr_a / 255.0
                 local oa = sa + da * (1.0 - sa)
                 if oa > 0.001 then
-                    out_r = (fg_r * sa + out_r * da * (1.0 - sa)) / oa
-                    out_g = (fg_g * sa + out_g * da * (1.0 - sa)) / oa
-                    out_b = (fg_b * sa + out_b * da * (1.0 - sa)) / oa
-                    out_a = oa * 255.0
+                    fg_r = (ar * sa + tr_r * da * (1.0 - sa)) / oa
+                    fg_g = (ag * sa + tr_g * da * (1.0 - sa)) / oa
+                    fg_b = (ab * sa + tr_b * da * (1.0 - sa)) / oa
+                    fg_a = oa * 255.0
                 end
+            end
+
+            local sa = fg_a / 255.0
+            local da = out_a / 255.0
+            local oa = sa + da * (1.0 - sa)
+            if oa > 0.001 then
+                out_r = (fg_r * sa + out_r * da * (1.0 - sa)) / oa
+                out_g = (fg_g * sa + out_g * da * (1.0 - sa)) / oa
+                out_b = (fg_b * sa + out_b * da * (1.0 - sa)) / oa
+                out_a = oa * 255.0
             end
         end
 
@@ -286,7 +302,7 @@ function RingCanvas.step(dt: number, snap: any)
     end
 
     accum_s += safe_dt
-    if accum_s < (1.0 / 30.0) then
+    if accum_s < (1.0 / 20.0) then
         return
     end
     accum_s = 0.0

@@ -5,7 +5,7 @@
 local Config = {}
 
 Config.MOD_ID = "forzavice"
-Config.VERSION = "2.1.1"
+Config.VERSION = "2.1.2"
 Config.STORAGE_KEY = "forzavice_state"
 
 Config.TOGGLE_KEYS = { "O", "U", "Y", "NUMPAD7", "NUMPAD8", "NUMPAD9", "PAUSE", "NONE" }

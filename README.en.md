@@ -1,8 +1,13 @@
-# ForzaVICE v2.1.1
+# ForzaVICE v2.1.2
 
 Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI** (offline story mode, powered by [VISE](https://github.com/letilav0/VISE)).
 
 *[Version française → README.md](README.md)*
+
+## What's New in v2.1.2
+
+- **Fixed skill-trigger stutters**: strictly fixed font sizes in `hud.luau` (eliminates mid-gameplay ImGui/DX12 TTF font-atlas rebuilds during pop-in animations).
+- **`RingCanvas` optimization**: pre-partitioned pixel lists at boot — border-only updates (~8× lighter, 20 Hz cadence) and inner yellow fill repainted only when the urgent blink state changes.
 
 ## What's New in v2.1.1
 
@@ -46,7 +51,7 @@ Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI*
 
 ### Option 1 — Standalone Installer (Recommended)
 1. Close the game.
-2. Run **`ForzaVICE-Setup-v2.1.1.exe`** (or extract **`ForzaVICE-v2.1.1-Installer.zip`** from the [v2.1.1 release](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1)).
+2. Run **`ForzaVICE-Setup-v2.1.2.exe`** (or extract **`ForzaVICE-v2.1.2-Installer.zip`** from the [v2.1.2 release](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.2)).
 3. The wizard auto-detects both:
    - your **launcher folder** (`tequila.exe`),
    - your **GTA VI game installation folder** (`data\ttdb` / `game_scarlett_master.exe`), editable if needed.

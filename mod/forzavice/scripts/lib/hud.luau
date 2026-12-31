@@ -319,8 +319,10 @@ local function draw_skill_capsule(cx: number, cy: number, s: number, item: Queue
     local pad_mid = 10 * s * scale
     local pad_r = 11 * s * scale
 
-    local lw, lh = measure_bold(item.label, 14 * scale, s)
-    local rw, rh = measure_bold(item.right, 15 * scale, s)
+    -- Static font sizes (14 & 15) — NEVER multiply by animated `scale`, which would call
+    -- ui.load_font() for dozens of sizes and rebuild the DX12 ImGui font atlas mid-gameplay!
+    local lw, lh = measure_bold(item.label, 14, s)
+    local rw, rh = measure_bold(item.right, 15, s)
 
     local left_w = pad_l + ico_sz + 6 * s * scale + lw + pad_mid
     local right_w = pad_mid + rw + pad_r
@@ -335,8 +337,8 @@ local function draw_skill_capsule(cx: number, cy: number, s: number, item: Queue
     if not draw_icon(item.icon, x0 + pad_l, cy - ico_sz * 0.5, ico_sz, CHARCOAL, alpha) then
         ui.draw_rect(x0 + pad_l + 3 * s, cy - 4 * s, 8 * s, 8 * s, CHARCOAL[1], CHARCOAL[2], CHARCOAL[3], alpha, 2 * s)
     end
-    draw_bold(x0 + pad_l + ico_sz + 6 * s * scale, cy - lh * 0.5, item.label, 14 * scale, s, CHARCOAL, alpha, 0, false)
-    draw_bold(x0 + left_w + right_w - pad_r, cy - rh * 0.5, item.right, 15 * scale, s, WHITE, alpha, 2, false)
+    draw_bold(x0 + pad_l + ico_sz + 6 * s * scale, cy - lh * 0.5, item.label, 14, s, CHARCOAL, alpha, 0, false)
+    draw_bold(x0 + left_w + right_w - pad_r, cy - rh * 0.5, item.right, 15, s, WHITE, alpha, 2, false)
 end
 
 local function draw_skill_song_header(cx: number, top_y: number, s: number, snap: any, chain_active: boolean): number
@@ -401,9 +403,9 @@ local function draw_chain_hud(vw: number, s: number, snap: any, start_y: number)
     local badge_cx = left_x + score_w + gap + badge_w * 0.5
     RingCanvas.draw(ui, badge_cx, row_cy, badge_h, snap)
     local m_px = if mult >= 10 then 23 else 25
-    local m_sc = RingCanvas.scale()
-    local _, mh = measure_bold(mult_str, m_px * m_sc, s)
-    draw_bold(badge_cx, row_cy - mh * 0.5, mult_str, m_px * m_sc, s, CHARCOAL, 1.0, 1, false)
+    -- Static font size (never multiply by animated RingCanvas.scale() to avoid DX12 font-atlas rebuild stutters!)
+    local _, mh = measure_bold(mult_str, m_px, s)
+    draw_bold(badge_cx, row_cy - mh * 0.5, mult_str, m_px, s, CHARCOAL, 1.0, 1, false)
 
     local cap_cy = start_y + badge_h + 22 * s
     if outgoing_skill ~= nil then
@@ -443,12 +445,12 @@ local function draw_banner(vw: number, s: number, snap: any, y_top: number)
     if kind == "break" then
         local shake = math.sin(age * 62.0) * math.exp(-age * 9.0) * 14.0 * s
         local title = Hud.utf8_upper(Words.get(lang, "break_title"), lang)
-        draw_bold(cx + shake, y_top + 12 * s, title, 34 * (0.94 + 0.06 * in_p), s, RED, alpha, 1, true)
+        draw_bold(cx + shake, y_top + 12 * s, title, 34, s, RED, alpha, 1, true)
     elseif kind == "bank" or kind == "record" then
         local pts = tonumber(b.points) or 0
         local lbl = Hud.utf8_upper(Words.get(lang, if kind == "record" then "record_title" else "bank_title"), lang)
         if pts > 0 then
-            draw_bold(cx, y_top + 4 * s, format_int(pts), 52 * (0.92 + 0.08 * in_p), s, YELLOW, alpha, 1, true)
+            draw_bold(cx, y_top + 4 * s, format_int(pts), 52, s, YELLOW, alpha, 1, true)
             draw_bold(cx, y_top + 56 * s, lbl, 15, s, WHITE, alpha, 1, true)
         else
             draw_bold(cx, y_top + 18 * s, lbl, 28, s, YELLOW, alpha, 1, true)

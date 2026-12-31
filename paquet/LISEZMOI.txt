@@ -1,5 +1,9 @@
-FORZAVICE v2.1.1
+FORZAVICE v2.1.2
 Chaîne de prouesses et HUD multiplicateur style Forza Horizon pour GTA VI (solo hors ligne).
+
+NOUVEAUTÉS v2.1.2
+- Correctif stutters au déclenchement des prouesses : tailles de police strictement fixes dans hud.luau (supprime les reconstructions d'atlas TTF ImGui/DX12 en plein jeu lors des animations pop-in).
+- Optimisation RingCanvas : pré-partition des pixels (bordure seule ~8× plus légère, cadencée à 20 Hz) ; fond jaune repeint uniquement quand l'état clignotant change.
 
 NOUVEAUTÉS v2.1.1
 - Application téléphone « Horizon » 100 % isolée : tuile custom dédiée (3 arguments, aucun clonage de Messages ni aucune collision avec une appli native du téléphone) + délai anti-rebond à l'ouverture.
@@ -22,7 +26,7 @@ NOUVEAUTÉS v2.0.0
 
 INSTALLER
 Option recommandée (installeur autonome avec détection des dépendances VISE) :
-  Lancez ForzaVICE-Setup-v2.1.1.exe.
+  Lancez ForzaVICE-Setup-v2.1.2.exe.
   Il détecte automatiquement votre lanceur (tequila.exe) ET la zone d'installation de GTA VI,
   coche uniquement les dépendances VISE manquantes, et préserve votre configuration existante.
 

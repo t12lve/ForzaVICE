@@ -1,8 +1,13 @@
-# ForzaVICE v2.1.1
+# ForzaVICE v2.1.2
 
 Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pour **GTA VI** (solo hors ligne, via [VISE](https://github.com/letilav0/VISE)).
 
 *[English version → README.en.md](README.en.md)*
+
+## Nouveautés v2.1.2
+
+- **Correctif stutters au déclenchement des prouesses** : tailles de police strictement fixes dans `hud.luau` (supprime les reconstructions d'atlas TTF ImGui/DX12 en plein jeu lors des animations pop-in).
+- **Optimisation `RingCanvas`** : pré-partition des pixels au boot — la bordure seule est mise à jour (~8× plus légère, 20 Hz) et le fond jaune n'est repeint qu'au changement d'état clignotant.
 
 ## Nouveautés v2.1.1
 
@@ -46,7 +51,7 @@ Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pou
 
 ### Option 1 — Installeur autonome (recommandé)
 1. Fermez le jeu.
-2. Lancez **`ForzaVICE-Setup-v2.1.1.exe`** (ou décompressez **`ForzaVICE-v2.1.1-Installer.zip`** depuis la [release v2.1.1](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.1)).
+2. Lancez **`ForzaVICE-Setup-v2.1.2.exe`** (ou décompressez **`ForzaVICE-v2.1.2-Installer.zip`** depuis la [release v2.1.2](https://github.com/t12lve/ForzaVICE/releases/tag/v2.1.2)).
 3. L'installeur détecte automatiquement :
    - le **dossier de votre lanceur** (`tequila.exe`),
    - la **zone d'installation de GTA VI** (`data\ttdb` / `game_scarlett_master.exe`), modifiable si besoin.

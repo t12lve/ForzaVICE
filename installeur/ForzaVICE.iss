@@ -4,7 +4,7 @@
 ; - Dependances VISE intelligentes : decochees automatiquement si deja presentes, cochees si manquantes.
 ; - Lance par outils/empaqueter.py (dependances propres MIT stagees dans _deps_vise\).
 #ifndef Version
-  #define Version "2.1.1"
+  #define Version "2.1.2"
 #endif
 #define Chez "{autopf}\ForzaVICE"
 

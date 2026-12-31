@@ -1,5 +1,9 @@
-FORZAVICE v2.1.1
+FORZAVICE v2.1.2
 Forza Horizon-style Skill Chain & Multiplier HUD mod for GTA VI (offline story mode).
+
+WHAT'S NEW IN v2.1.2
+- Fixed skill-trigger stutters: strictly fixed font sizes in hud.luau (eliminates mid-gameplay ImGui/DX12 TTF font-atlas rebuilds during pop-in animations).
+- RingCanvas optimization: pre-partitioned pixel lists (border-only ~8x lighter, 20 Hz cadence); inner yellow fill repainted only when the urgent blink state changes.
 
 WHAT'S NEW IN v2.1.1
 - Fully isolated "Horizon" phone app: dedicated 3-arg custom tile (no Messages stock clone, zero collision with any native phone app) + open input debounce.
@@ -22,7 +26,7 @@ WHAT'S NEW IN v2.0.0
 
 INSTALL
 Recommended (standalone wizard with smart VISE dependency detection):
-  Run ForzaVICE-Setup-v2.1.1.exe.
+  Run ForzaVICE-Setup-v2.1.2.exe.
   It auto-detects both your launcher (tequila.exe) and your GTA VI game folder,
   pre-checks only missing VISE dependencies, and leaves existing configs intact.
 
