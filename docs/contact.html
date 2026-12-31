@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contact — ForzaVICE</title>
+  <link rel="alternate" hreflang="fr" href="https://t12lve.github.io/ForzaVICE/fr/contact.html">
+  <link rel="stylesheet" href="site.css">
+  <style>
+    .hp{position:absolute;left:-9999px;opacity:0;pointer-events:none}
+    #status{margin-top:16px;padding:14px 16px;background:var(--color-fog);border-left:3px solid var(--color-carbon);display:none}
+    #status.show{display:block}
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="lockup" href="index.html">
+      <img src="media/mark.png" alt="ForzaVICE mark" width="32" height="32">
+      <span class="brand">ForzaVICE</span>
+      <span class="tagline">Pure Driving Precision for GTA VI</span>
+    </a>
+    <nav class="topnav">
+      <a href="index.html">Home</a>
+      <a href="leaderboard.html">Leaderboard</a>
+      <a href="PRIVACY.html">Privacy</a>
+      <a href="fr/contact.html">Français</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <h1>Contact</h1>
+  <p class="note">Use this private form for GDPR requests, leaderboard abuse reports, bug reports, or feedback. Messages are securely forwarded without exposing personal addresses. See our <a href="PRIVACY.html">Privacy Policy</a> (retained max 90 days).</p>
+
+  <form id="cf" novalidate>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <label class="field-lbl" for="cat">Category</label>
+    <select id="cat" name="category">
+      <option value="gdpr">GDPR / Privacy / Data Deletion</option>
+      <option value="report">Leaderboard Abuse / Cheat Report</option>
+      <option value="bug">Bug Report</option>
+      <option value="feedback" selected>Feedback / Question</option>
+      <option value="other">Other</option>
+    </select>
+    <label class="field-lbl" for="subj">Subject *</label>
+    <input id="subj" name="subject" type="text" required minlength="3" maxlength="100" placeholder="Short summary of your request">
+    <label class="field-lbl" for="reply">Your email (optional, only if you want a reply)</label>
+    <input id="reply" name="reply_email" type="email" maxlength="120" placeholder="you@example.com">
+    <label class="field-lbl" for="pid">Player ID (optional, for GDPR or rank inquiries)</label>
+    <input id="pid" name="player_id" type="text" maxlength="64" placeholder="UUID shown in Companion → Settings">
+    <label class="field-lbl" for="msg">Message *</label>
+    <textarea id="msg" name="message" required minlength="10" maxlength="3000" rows="6" placeholder="Describe your request clearly..."></textarea>
+    <p style="margin-top:24px"><button class="btn-flat" type="submit" id="btn">Send message</button></p>
+    <div id="status"></div>
+  </form>
+</main>
+
+<footer class="dark-footer">
+  <div class="footer-inner">
+    <div class="lang-row"><a href="contact.html">English</a><a href="fr/contact.html">Français</a></div>
+    <div class="footer-cols">
+      <div class="footer-col"><h4>ForzaVICE</h4><ul><li><a href="index.html">Home</a></li><li><a href="GUIDE.html">Guide</a></li></ul></div>
+      <div class="footer-col"><h4>Leaderboard</h4><ul><li><a href="leaderboard.html">Monthly Top 100</a></li></ul></div>
+      <div class="footer-col"><h4>Legal &amp; Privacy</h4><ul><li><a href="PRIVACY.html">Privacy Policy (GDPR)</a></li><li><a href="TERMS.html">Terms of Use</a></li></ul></div>
+      <div class="footer-col"><h4>Project</h4><ul><li><a href="https://github.com/t12lve/ForzaVICE">GitHub</a></li></ul></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const API = "https://forzavice-api.2hellv.workers.dev/v1/contact";
+document.getElementById("cf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = document.getElementById("status");
+  const btn = document.getElementById("btn");
+  st.className = "";
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  if ((payload.subject || "").trim().length < 3 || (payload.message || "").trim().length < 10) {
+    st.className = "show"; st.textContent = "Please provide a subject (min 3 chars) and message (min 10 chars)."; return;
+  }
+  btn.disabled = true; btn.textContent = "Sending...";
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    st.className = "show";
+    st.textContent = "Message sent. Reference ticket: #" + (d.ticket_id || "OK");
+    e.target.reset();
+  } catch (err) {
+    st.className = "show";
+    st.textContent = "Unable to send message (" + err.message + "). Please try again later.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Send message";
+  }
+});
+</script>
+</body>
+</html>

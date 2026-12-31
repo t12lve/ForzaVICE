@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Classement Top 100 — ForzaVICE</title>
+  <link rel="alternate" hreflang="en" href="https://t12lve.github.io/ForzaVICE/leaderboard.html">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="lockup" href="index.html">
+      <img src="../media/mark.png" alt="Emblème ForzaVICE" width="32" height="32">
+      <span class="brand">ForzaVICE</span>
+      <span class="tagline">Chaîne de prouesses pour GTA VI</span>
+    </a>
+    <nav class="topnav">
+      <a href="index.html">Accueil</a>
+      <a href="GUIDE.html">Guide</a>
+      <a href="PRIVACY.html">Confidentialité</a>
+      <a href="contact.html">Contact</a>
+      <a href="../leaderboard.html">English</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <h1>Top 100 mensuel</h1>
+  <p class="note">Strictement opt-in via l'application native <b>ForzaVICE Companion</b>. Reset global le 1er de chaque mois à <code>00:00 UTC</code>. Top 100 pilotes réels plus <b>#101 Kushamne (12)</b> éternellement dernier.</p>
+
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin:20px 0">
+    <span id="season">Saison : chargement...</span>
+    <span id="countdown" class="muted"></span>
+    <span id="count" class="muted"></span>
+    <div style="margin-left:auto;min-width:200px"><input class="search" id="q" type="text" placeholder="Filtrer un pilote..."></div>
+  </div>
+
+  <div class="tab-row">
+    <button class="tab-btn active" data-tab="total">Score total</button>
+    <button class="tab-btn" data-tab="chain">Meilleure chaîne</button>
+    <button class="tab-btn" data-tab="archives" id="archives">Podiums archivés</button>
+  </div>
+
+  <div id="boardWrap">
+    <table>
+      <thead><tr><th>#</th><th>Pilote</th><th class="n" id="colLabel">Score total</th><th class="n">Meilleure chaîne</th><th class="n">km/h max</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5">Chargement du classement...</td></tr></tbody>
+    </table>
+  </div>
+  <div id="archWrap" style="display:none"></div>
+</main>
+
+<footer class="dark-footer">
+  <div class="footer-inner">
+    <div class="lang-row"><a href="../leaderboard.html">English</a><a href="leaderboard.html">Français</a></div>
+    <div class="footer-cols">
+      <div class="footer-col"><h4>ForzaVICE</h4><ul><li><a href="index.html">Accueil</a></li><li><a href="GUIDE.html">Guide</a></li></ul></div>
+      <div class="footer-col"><h4>Classement</h4><ul><li><a href="leaderboard.html">Top 100 mensuel</a></li></ul></div>
+      <div class="footer-col"><h4>Légal &amp; Confidentialité</h4><ul><li><a href="PRIVACY.html">Confidentialité (RGPD)</a></li><li><a href="TERMS.html">CGU</a></li></ul></div>
+      <div class="footer-col"><h4>Support</h4><ul><li><a href="contact.html">Formulaire de contact</a></li><li><a href="https://github.com/t12lve/ForzaVICE">GitHub</a></li></ul></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const API = "https://forzavice-api.2hellv.workers.dev";
+let boardData = null, archData = null, curTab = "total";
+const fmt = n => Number(n || 0).toLocaleString("fr-FR");
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+
+function render() {
+  const bw = document.getElementById("boardWrap"), aw = document.getElementById("archWrap");
+  if (curTab === "archives") {
+    bw.style.display = "none"; aw.style.display = "block";
+    if (!archData) { aw.innerHTML = "<p>Chargement des archives...</p>"; fetchArchives(); return; }
+    if (!archData.seasons || !archData.seasons.length) { aw.innerHTML = '<div class="card">Aucune saison terminée archivée pour le moment.</div>'; return; }
+    aw.innerHTML = archData.seasons.map(s => `<div class="card"><h3>Saison ${esc(s.season_id)}</h3><p><b>Score total :</b> ${s.total.map(r=>`#${r.rank} ${esc(r.display_name)} (${fmt(r.score)})`).join(" · ") || "—"}</p><p><b>Meilleure chaîne :</b> ${s.chain.map(r=>`#${r.rank} ${esc(r.display_name)} (${fmt(r.score)})`).join(" · ") || "—"}</p></div>`).join("");
+    return;
+  }
+  bw.style.display = "block"; aw.style.display = "none";
+  if (!boardData) return;
+  document.getElementById("colLabel").textContent = curTab === "chain" ? "Meilleure chaîne" : "Score total";
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const list = (curTab === "chain" ? boardData.chain : boardData.total) || [];
+  document.getElementById("rows").innerHTML = list
+    .filter(e => !q || e.display_name.toLowerCase().includes(q) || e.always_last)
+    .map(e => `<tr style="${e.always_last ? "background:#f1f1f1" : ""}"><td>${e.rank <= 3 ? "<b>" + e.rank + "</b>" : e.rank}</td><td>${esc(e.display_name)}${e.is_vip ? " <span class='muted'>VIP</span>" : ""}</td><td class="n"><b>${fmt(e.score)}</b></td><td class="n">${fmt(e.best_chain)}</td><td class="n">${fmt(e.max_kmh || 0)}</td></tr>`)
+    .join("");
+}
+
+async function loadBoard() {
+  try {
+    const r = await fetch(API + "/v1/leaderboard?season=current");
+    boardData = await r.json();
+    document.getElementById("season").textContent = "Saison " + boardData.season_id;
+    document.getElementById("count").textContent = boardData.player_count + " pilotes classés";
+    const diff = Math.max(0, (boardData.resets_at_utc || 0) - Math.floor(Date.now() / 1000));
+    document.getElementById("countdown").textContent = `Reset dans ${Math.floor(diff / 86400)} j ${Math.floor((diff % 86400) / 3600)} h (UTC)`;
+    render();
+  } catch {
+    document.getElementById("rows").innerHTML = `<tr><td colspan="5">Impossible de charger le classement pour le moment.</td></tr>`;
+  }
+}
+async function fetchArchives() {
+  try { const r = await fetch(API + "/v1/archives"); archData = await r.json(); render(); } catch {}
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active"); curTab = b.dataset.tab; render();
+}));
+document.getElementById("q").addEventListener("input", render);
+loadBoard();
+</script>
+</body>
+</html>

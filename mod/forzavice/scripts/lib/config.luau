@@ -5,8 +5,9 @@
 local Config = {}
 
 Config.MOD_ID = "forzavice"
-Config.VERSION = "2.1.2"
+Config.VERSION = "2.2.0"
 Config.STORAGE_KEY = "forzavice_state"
+Config.ONLINE_CACHE_KEY = "forzavice_online_cache"
 
 Config.TOGGLE_KEYS = { "O", "U", "Y", "NUMPAD7", "NUMPAD8", "NUMPAD9", "PAUSE", "NONE" }
 
@@ -44,6 +45,7 @@ Config.CHAIN = {
     urgent_s = 1.3,
     base_max_mult = 5,
     surcharge_max_mult = 6,
+    pursuit_mult_factor = 1.5,
     mult_thresholds = { 0, 750, 2200, 4600, 8200, 13000 },
     rollup_min_rate = 1200,
     rollup_factor = 7.5,
@@ -302,7 +304,9 @@ Config.LEADERBOARD = {
         { id = "vakco", name = "Vakco", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 195000, total_score = 3200000, specialty = "drift", max_total = 6500000 },
         { id = "sw3tch", name = "Sw3tch", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 155000, total_score = 2150000, specialty = "speed", max_total = 5200000 },
         { id = "pink_rabbit", name = "Pink Rabbit", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 140000, total_score = 1750000, specialty = "air", max_total = 4600000 },
+        { id = "amnesia", name = "Amnesia", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 128000, total_score = 1520000, specialty = "drift", max_total = 4300000 },
         { id = "octet", name = "Octet", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 120000, total_score = 1350000, specialty = "nearmiss", max_total = 4000000 },
+        { id = "kushamne", name = "Kushamne", tag = "VIP", min_chapter = 0, is_vip = true, best_chain = 12, total_score = 12, specialty = "clean", max_total = 12, always_last = true },
 
         -- Chapter 1
         { id = "lucia_caminos", name = "Lucia Caminos", tag = "CH1", min_chapter = 1, is_vip = false, best_chain = 142000, total_score = 1850000, specialty = "drift", max_total = 4800000 },

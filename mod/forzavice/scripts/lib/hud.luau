@@ -27,6 +27,21 @@ local WHITE = { 1.000, 1.000, 1.000 }     -- #FFFFFF
 local CHARCOAL = { 0.071, 0.075, 0.086 }  -- #121316
 local SMOKED = { 0.078, 0.086, 0.102 }    -- #14161A @ 0.72
 local RED = { 0.902, 0.180, 0.176 }       -- #E62E2D (break ONLY)
+local POLICE_RED = { 0.949, 0.141, 0.169 }  -- #F2242B (pursuit siren red)
+local POLICE_BLUE = { 0.078, 0.478, 1.000 } -- #147AFF (pursuit siren blue)
+
+-- Zero-alloc color selector: returns (primary, opposite, fg_on_primary, pulse_alpha)
+local function active_palette(pursuit: boolean): ({ number }, { number }, { number }, number)
+    if not pursuit then
+        return YELLOW, YELLOW, CHARCOAL, 1.0
+    end
+    local is_red, boost = RingCanvas.police_strobe(clock_s)
+    if is_red then
+        return POLICE_RED, POLICE_BLUE, WHITE, boost
+    else
+        return POLICE_BLUE, POLICE_RED, WHITE, boost
+    end
+end
 
 -- Comprehensive lowercase -> uppercase UTF-8 map (FR/ES/DE/IT/PT/NL/PL/TR/RU)
 local UTF8_UPPER_MAP = {
@@ -309,7 +324,7 @@ function Hud.step_queue(dt: number, snap: any)
     end
 end
 
-local function draw_skill_capsule(cx: number, cy: number, s: number, item: QueuedSkill, alpha: number, scale: number)
+local function draw_skill_capsule(cx: number, cy: number, s: number, item: QueuedSkill, alpha: number, scale: number, pursuit: boolean)
     if alpha <= 0.01 then
         return
     end
@@ -330,19 +345,28 @@ local function draw_skill_capsule(cx: number, cy: number, s: number, item: Queue
     local x0 = cx - total_w * 0.5
     local y0 = cy - cap_h * 0.5
 
-    ui.draw_rect(x0 + left_w - 2 * s, y0, right_w + 2 * s, cap_h, SMOKED[1], SMOKED[2], SMOKED[3], 0.72 * alpha, 3 * s)
-    ui.draw_rect(x0, y0, left_w, cap_h, YELLOW[1], YELLOW[2], YELLOW[3], 0.98 * alpha, 3 * s)
-    ui.draw_rect(x0 + left_w - 4 * s, y0, 4 * s, cap_h, YELLOW[1], YELLOW[2], YELLOW[3], 0.98 * alpha, 0)
+    local pri, opp, fg_pri, pulse = active_palette(pursuit)
+    local p_alpha = alpha * (if pursuit then (0.88 + 0.12 * pulse) else 0.98)
 
-    if not draw_icon(item.icon, x0 + pad_l, cy - ico_sz * 0.5, ico_sz, CHARCOAL, alpha) then
-        ui.draw_rect(x0 + pad_l + 3 * s, cy - 4 * s, 8 * s, 8 * s, CHARCOAL[1], CHARCOAL[2], CHARCOAL[3], alpha, 2 * s)
+    ui.draw_rect(x0 + left_w - 2 * s, y0, right_w + 2 * s, cap_h, SMOKED[1], SMOKED[2], SMOKED[3], 0.76 * alpha, 3 * s)
+    ui.draw_rect(x0, y0, left_w, cap_h, pri[1], pri[2], pri[3], p_alpha, 3 * s)
+    ui.draw_rect(x0 + left_w - 4 * s, y0, 4 * s, cap_h, pri[1], pri[2], pri[3], p_alpha, 0)
+    if pursuit then
+        -- Opposite-color police siren accent bar on right tip (Red <-> Blue counter-flash)
+        ui.draw_rect(x0 + total_w - 3 * s, y0, 3 * s, cap_h, opp[1], opp[2], opp[3], 0.95 * alpha, 1.5 * s)
     end
-    draw_bold(x0 + pad_l + ico_sz + 6 * s * scale, cy - lh * 0.5, item.label, 14, s, CHARCOAL, alpha, 0, false)
+
+    if not draw_icon(item.icon, x0 + pad_l, cy - ico_sz * 0.5, ico_sz, fg_pri, alpha) then
+        ui.draw_rect(x0 + pad_l + 3 * s, cy - 4 * s, 8 * s, 8 * s, fg_pri[1], fg_pri[2], fg_pri[3], alpha, 2 * s)
+    end
+    draw_bold(x0 + pad_l + ico_sz + 6 * s * scale, cy - lh * 0.5, item.label, 14, s, fg_pri, alpha, 0, pursuit)
     draw_bold(x0 + left_w + right_w - pad_r, cy - rh * 0.5, item.right, 15, s, WHITE, alpha, 2, false)
 end
 
 local function draw_skill_song_header(cx: number, top_y: number, s: number, snap: any, chain_active: boolean): number
     local lang = snap.lang or "en"
+    local pursuit = snap.in_pursuit == true
+    local pri, opp, fg_pri, _ = active_palette(pursuit)
     local hb = RingCanvas.heartbeat(clock_s)
     local ico_base = 44 * s
     local ico_sz = ico_base * (1.0 + 0.18 * hb)
@@ -352,12 +376,12 @@ local function draw_skill_song_header(cx: number, top_y: number, s: number, snap
         local ripple_r = (24 + (hb - 0.35) * 14) * s
         ui.draw_rect_outline(
             cx - ripple_r, ico_cy - ripple_r, ripple_r * 2, ripple_r * 2,
-            YELLOW[1], YELLOW[2], YELLOW[3], (hb - 0.35) * 0.50, ripple_r, math.max(1.0, 1.4 * s)
+            pri[1], pri[2], pri[3], (hb - 0.35) * 0.55, ripple_r, math.max(1.0, 1.4 * s)
         )
     end
 
-    if not draw_icon("skillsong_fh", cx - ico_sz * 0.5, ico_cy - ico_sz * 0.5, ico_sz, WHITE, 1.0) then
-        draw_icon("radio", cx - ico_sz * 0.4, ico_cy - ico_sz * 0.4, ico_sz * 0.8, YELLOW, 1.0)
+    if not draw_icon("skillsong_fh", cx - ico_sz * 0.5, ico_cy - ico_sz * 0.5, ico_sz, if pursuit then opp else WHITE, 1.0) then
+        draw_icon("radio", cx - ico_sz * 0.4, ico_cy - ico_sz * 0.4, ico_sz * 0.8, pri, 1.0)
     end
 
     local lbl = Hud.utf8_upper(Words.get(lang, "skillsong_title"), lang)
@@ -370,15 +394,15 @@ local function draw_skill_song_header(cx: number, top_y: number, s: number, snap
         local w_tim, _ = measure_bold(time_str, 14, s)
         local start_x = cx - (w_lbl + w_gap + w_tim) * 0.5
         draw_bold(start_x, lbl_y, lbl, 14, s, WHITE, 1.0, 0, true)
-        draw_bold(start_x + w_lbl + w_gap, lbl_y, time_str, 14, s, YELLOW, 1.0, 0, true)
+        draw_bold(start_x + w_lbl + w_gap, lbl_y, time_str, 14, s, pri, 1.0, 0, true)
         return lbl_y + 22 * s
     else
         local full = lbl .. "  " .. time_str
         local tw, th = measure_bold(full, 13, s)
         local rw, rh = tw + 22 * s, 22 * s
         local rx, ry = cx - rw * 0.5, lbl_y
-        ui.draw_rect(rx, ry, rw, rh, YELLOW[1], YELLOW[2], YELLOW[3], 0.96, 3 * s)
-        draw_bold(cx, ry + (rh - th) * 0.5, full, 13, s, CHARCOAL, 1.0, 1, false)
+        ui.draw_rect(rx, ry, rw, rh, pri[1], pri[2], pri[3], 0.96, 3 * s)
+        draw_bold(cx, ry + (rh - th) * 0.5, full, 13, s, fg_pri, 1.0, 1, pursuit)
         return ry + rh + 6 * s
     end
 end
@@ -386,6 +410,8 @@ end
 local function draw_chain_hud(vw: number, s: number, snap: any, start_y: number)
     local cx = vw * 0.5
     local mult = snap.multiplier or 1
+    local pursuit = snap.in_pursuit == true
+    local _pri, opp, fg_pri, pulse = active_palette(pursuit)
     local disp_score = math.max(0, snap.display_score or snap.base_score or 0)
     local score_str = format_int(disp_score)
     local mult_str = string.format("x%.1f", mult)
@@ -398,25 +424,27 @@ local function draw_chain_hud(vw: number, s: number, snap: any, start_y: number)
     local row_cy = start_y + badge_h * 0.5
     local left_x = cx - total_row_w * 0.5
 
-    draw_bold(left_x, row_cy - score_h * 0.5, score_str, 46, s, YELLOW, 1.0, 0, true)
+    -- In pursuit: score flashes opposite siren color to badge (Blue <-> Red lightbar effect!)
+    local score_col = if pursuit then opp else YELLOW
+    draw_bold(left_x, row_cy - score_h * 0.5, score_str, 46, s, score_col, if pursuit then (0.86 + 0.14 * pulse) else 1.0, 0, true)
 
     local badge_cx = left_x + score_w + gap + badge_w * 0.5
     RingCanvas.draw(ui, badge_cx, row_cy, badge_h, snap)
     local m_px = if mult >= 10 then 23 else 25
     -- Static font size (never multiply by animated RingCanvas.scale() to avoid DX12 font-atlas rebuild stutters!)
     local _, mh = measure_bold(mult_str, m_px, s)
-    draw_bold(badge_cx, row_cy - mh * 0.5, mult_str, m_px, s, CHARCOAL, 1.0, 1, false)
+    draw_bold(badge_cx, row_cy - mh * 0.5, mult_str, m_px, s, fg_pri, 1.0, 1, pursuit)
 
     local cap_cy = start_y + badge_h + 22 * s
     if outgoing_skill ~= nil then
         local p = math.clamp(outgoing_age / OUTGOING_DUR, 0.0, 1.0)
-        draw_skill_capsule(cx, cap_cy + p * 20 * s, s, outgoing_skill, 1.0 - p, 1.0 - p * 0.05)
+        draw_skill_capsule(cx, cap_cy + p * 20 * s, s, outgoing_skill, 1.0 - p, 1.0 - p * 0.05, pursuit)
     end
     if current_skill ~= nil then
         local in_p = math.min(1.0, current_age / 0.16)
         local pop = 0.92 + 0.08 * ease_out_back(in_p)
         local a = math.clamp(current_age / 0.09, 0.0, 1.0)
-        draw_skill_capsule(cx, cap_cy, s, current_skill, a, pop)
+        draw_skill_capsule(cx, cap_cy, s, current_skill, a, pop, pursuit)
     end
 end
 
@@ -430,6 +458,8 @@ local function draw_banner(vw: number, s: number, snap: any, y_top: number)
         return
     end
     local lang = snap.lang or "en"
+    local pursuit = snap.in_pursuit == true
+    local pri, _opp, _fg, _ = active_palette(pursuit)
     local age = b.age_s or 0.0
     local max_dur = if kind == "break" then 1.0 elseif kind == "bank" or kind == "record" then 1.6 else (b.duration_s or 1.6)
     local dur = math.min(max_dur, b.duration_s or max_dur)
@@ -437,7 +467,7 @@ local function draw_banner(vw: number, s: number, snap: any, y_top: number)
         return
     end
 
-    local in_p = ease_out_back(math.min(1.0, age / 0.18))
+    local _in_p = ease_out_back(math.min(1.0, age / 0.18))
     local out_p = math.clamp((dur - age) / 0.25, 0.0, 1.0)
     local alpha = math.clamp(age / 0.08, 0.0, 1.0) * out_p
     local cx = vw * 0.5
@@ -450,16 +480,16 @@ local function draw_banner(vw: number, s: number, snap: any, y_top: number)
         local pts = tonumber(b.points) or 0
         local lbl = Hud.utf8_upper(Words.get(lang, if kind == "record" then "record_title" else "bank_title"), lang)
         if pts > 0 then
-            draw_bold(cx, y_top + 4 * s, format_int(pts), 52, s, YELLOW, alpha, 1, true)
+            draw_bold(cx, y_top + 4 * s, format_int(pts), 52, s, pri, alpha, 1, true)
             draw_bold(cx, y_top + 56 * s, lbl, 15, s, WHITE, alpha, 1, true)
         else
-            draw_bold(cx, y_top + 18 * s, lbl, 28, s, YELLOW, alpha, 1, true)
+            draw_bold(cx, y_top + 18 * s, lbl, 28, s, pri, alpha, 1, true)
         end
     else
         local title = Hud.utf8_upper(sanitize_glyphs(tostring(b.title or "")), lang)
         local sub = sanitize_glyphs(tostring(b.subtitle or ""))
         if title ~= "" then
-            draw_bold(cx, y_top + 10 * s, title, 22, s, YELLOW, alpha, 1, true)
+            draw_bold(cx, y_top + 10 * s, title, 22, s, pri, alpha, 1, true)
         end
         if sub ~= "" then
             draw_bold(cx, y_top + 36 * s, sub, 13, s, WHITE, alpha * 0.95, 1, true)

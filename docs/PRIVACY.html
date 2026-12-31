@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy Policy (GDPR) — ForzaVICE</title>
+<link rel="alternate" hreflang="fr" href="https://t12lve.github.io/ForzaVICE/fr/PRIVACY.html">
+<link rel="stylesheet" href="site.css"></head><body>
+<header class="topbar"><div class="topbar-inner"><a class="lockup" href="index.html"><img src="media/mark.png" alt="ForzaVICE mark" width="32" height="32"><span class="brand">ForzaVICE</span><span class="tagline">Pure Driving Precision for GTA VI</span></a><nav class="topnav"><a href="index.html">Home</a><a href="leaderboard.html">Leaderboard</a><a href="contact.html">Contact</a><a href="fr/PRIVACY.html">Français</a></nav></div></header>
+<main class="doc">
+<h1>Privacy Policy (GDPR)</h1>
+<p class="note">Effective date: December 31, 2026 &middot; Consent version: <code>2026-12-v1</code> &middot; Applies strictly to the optional ForzaVICE Online Leaderboard, Companion app, and Contact form.</p>
+
+<h2>1. Offline by default (Strict Opt-In)</h2>
+<div class="card">The ForzaVICE mod for GTA VI runs <b>100% offline</b>. No network requests are ever made by the in-game Luau mod. Participation in the monthly online Top 100 leaderboard via <b>ForzaVICE Companion</b> is <b>disabled by default</b> and requires your explicit, informed consent (Art. 6(1)(a) GDPR).</div>
+
+<h2>2. Data Controller &amp; Contact</h2>
+<p>ForzaVICE is maintained as an independent, non-commercial, free open-source community project by <b>t12lve</b>. To exercise your privacy rights or contact the data controller, use the <a href="contact.html">private Contact Form</a> (category: <i>GDPR / Privacy</i>).</p>
+
+<h2>3. Age Requirement (18+)</h2>
+<p>Because Grand Theft Auto VI is rated <b>PEGI 18 / ESRB Mature 17+</b>, online leaderboard registration is strictly limited to users aged <b>18 or older</b> (Art. 8 GDPR / COPPA). We do not knowingly collect data from minors.</p>
+
+<h2>4. Data Minimization — What We Collect (and What We Never Collect)</h2>
+<table>
+<tr><th>Collected (only if you opt in)</th><th>Purpose</th></tr>
+<tr><td>Random UUID (<code>player_id</code>)</td><td>Pseudonymous technical identifier</td></tr>
+<tr><td>Chosen display name (3&ndash;16 chars)</td><td>Public leaderboard display (<b>do not use your real name</b>)</td></tr>
+<tr><td>Seasonal ForzaVICE stats (<code>season_banked</code>, <code>best_chain</code>, <code>best_drift</code>, <code>best_jump_m</code>, <code>max_kmh</code>)</td><td>Monthly Top 100 ranking &amp; anti-cheat sanity checks</td></tr>
+<tr><td>Mod version &amp; consent timestamp / version</td><td>Compatibility &amp; GDPR proof of consent</td></tr>
+</table>
+<div class="note"><b>Never collected or stored in our database:</b> email address (for leaderboard), real name, hardware ID (HWID / MAC), Rockstar/Xbox/Steam account, GTA VI <code>.sav</code> files, or IP addresses. IP addresses are processed strictly transiently in edge memory for anti-abuse / DDoS rate limiting and are never written to our database.</div>
+
+<h2>5. Contact Form Data</h2>
+<p>When you submit the <a href="contact.html">Contact Form</a>, we store your category, subject, message, and optional reply email/Player ID solely to answer your request. Contact records are automatically deleted after <b>90 days</b>.</p>
+
+<h2>6. Hosting, Subprocessor &amp; International Transfers</h2>
+<p>The backend API and database are hosted by <b>Cloudflare, Inc.</b> (Workers + D1 SQLite with primary region set to <b>Western Europe — WEUR</b>). Where any edge processing involves transfers outside the EEA, Cloudflare relies on the <b>EU&ndash;U.S. Data Privacy Framework (DPF)</b> and <b>Standard Contractual Clauses (SCCs)</b> under Art. 28 &amp; 46 GDPR.</p>
+
+<h2>7. Retention &amp; Monthly Season Resets</h2>
+<ul>
+<li><b>Monthly seasons:</b> Leaderboards reset globally on the 1st of each month at <code>00:00:00 UTC</code>.</li>
+<li><b>Scores &amp; inactive accounts:</b> Seasonal score rows and accounts inactive for more than <b>12 months</b> are automatically purged by our monthly maintenance job.</li>
+<li><b>Hall of Fame podiums:</b> Top 3 monthly podium entries may be archived; deleting your account anonymizes your archived nickname to <code>Deleted Driver</code>.</li>
+</ul>
+
+<h2>8. Your GDPR Rights (Direct In-App Self-Service)</h2>
+<p>You can exercise your rights at any time directly inside <b>ForzaVICE Companion &rarr; Settings &amp; Privacy</b>:</p>
+<ul>
+<li><b>Access &amp; Portability (Art. 15 &amp; 20):</b> Click <i>Export my data (JSON)</i> (<code>GET /v1/me</code>).</li>
+<li><b>Rectification (Art. 16):</b> Change your display name at any time (<code>PATCH /v1/profile</code>).</li>
+<li><b>Withdraw consent / Opt out (Art. 7(3)):</b> Pause participation in 1 click.</li>
+<li><b>Erasure / Right to be forgotten (Art. 17):</b> Click <i>Delete my data</i> (<code>DELETE /v1/me</code>) to permanently erase your profile and all scores immediately.</li>
+</ul>
+<p>If you lost access to your local device token, contact us via the <a href="contact.html">Contact Form</a>. You also have the right to lodge a complaint with your local EU supervisory authority (in France: <b>CNIL</b>, <a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+<h2>9. Security (Art. 32)</h2>
+<p>All traffic uses HTTPS (TLS 1.3). Your 256-bit secret token is generated locally via OS CSPRNG, protected on Windows using <b>DPAPI</b> (<code>CryptProtectData</code>), and stored server-side exclusively as a <b>SHA-256 hash</b>. All database queries are strictly parameterized.</p>
+</main>
+<footer class="dark-footer"><div class="footer-inner"><div class="lang-row"><a href="PRIVACY.html">English</a><a href="fr/PRIVACY.html">Français</a></div><div class="footer-cols"><div class="footer-col"><h4>ForzaVICE</h4><ul><li><a href="index.html">Home</a></li><li><a href="GUIDE.html">Guide</a></li></ul></div><div class="footer-col"><h4>Leaderboard</h4><ul><li><a href="leaderboard.html">Monthly Top 100</a></li></ul></div><div class="footer-col"><h4>Legal</h4><ul><li><a href="PRIVACY.html">Privacy Policy</a></li><li><a href="TERMS.html">Terms of Use</a></li></ul></div><div class="footer-col"><h4>Support</h4><ul><li><a href="contact.html">Contact Form</a></li></ul></div></div></div></footer>
+</body></html>

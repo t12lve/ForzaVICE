@@ -1,8 +1,16 @@
-# ForzaVICE v2.1.2
+# ForzaVICE v2.2.0
 
 Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI** (offline story mode, powered by [VISE](https://github.com/letilav0/VISE)).
 
 *[Version française → README.md](README.md)*
+
+## What's New in v2.2.0
+
+- **Police Pursuit Mode (Red/Blue Siren HUD + `×1.5` Multiplier)**: while wanted, the entire in-game HUD switches from Forza Yellow to a **counter-flashing Red & Blue LED strobe** (skewed multiplier badge, opposite-color countdown trace, floating score, skill capsules and banners — zero stutter, fixed font sizes) plus a **`×1.5` multiplier bonus** (up to `×7.5` / `×9.0` and `×18.0` during Skill Song!).
+- **Optional Online Top 100 Seasonal Leaderboard (100% Opt-In)**: native Rust **`ForzaVICE-Companion.exe`** app (zero WebView, matching the Horizon phone design) — monthly UTC reset on the 1st at `00:00 UTC`, **2 tabs** (*Total Score* & *Best Chain*), **`#101 Kushamne (12)`** permanently pinned last without taking a Top 100 slot, and SHA-256 anti-tamper integrity seal.
+- **2 new local VIP drivers**: **`Amnesia`** and **`Kushamne`** (forever last with score `12`).
+- **Monthly seasons without losing progress**: all 6 Perks and All-Time records stay intact; monthly seasonal counters reset cleanly on the 1st of each month UTC.
+- **GDPR compliance & private contact**: off by default (18+), 1-click JSON export, rename and deletion in the Companion, plus [Privacy Policy](https://t12lve.github.io/ForzaVICE/PRIVACY.html), [Terms](https://t12lve.github.io/ForzaVICE/TERMS.html) and [Contact](https://t12lve.github.io/ForzaVICE/contact.html).
 
 ## What's New in v2.1.2
 
@@ -38,14 +46,15 @@ Authentic **Forza Horizon-style Skill Chain & Multiplier HUD** mod for **GTA VI*
   | Second Chance *(absorbs 1 crash / chain)* | `2,000,000` | `130,000` |
   | Skill Song ×2 | `3,500,000` | `180,000` |
   | Vice Legend | `6,000,000` | `250,000` |
-- **Spoiler-free leaderboard (strictly read-only)**: real GTA VI campaign characters dynamically unlocked by chapter (read **once at boot, zero save writes**) plus 5 always-visible VIP drivers (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
+- **Spoiler-free leaderboard (strictly read-only)**: real GTA VI campaign characters dynamically unlocked by chapter (read **once at boot, zero save writes**) plus 7 always-visible VIP drivers (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Amnesia`**, **`Octet`**, and **`Kushamne`** forever last at `12`).
+- **2 Drivers tabs + optional native Rust Companion**: *Total Score* / *Best Chain* switcher in the Horizon phone app and `ForzaVICE-Companion.exe` (opt-in seasonal Top 100).
   - *Ch. 1*: Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton
   - *Ch. 2*: Dre'Quan Priest, Lori Heder
   - *Ch. 3*: Boobie Ike, Bae-Luxe, Roxy, Raul Bautista
   - *Ch. 4*: Shanese
 - **Native "Horizon" app rendered on the real 3D handset screen (`690×1206` render target)**: drawn directly onto the 3D phone glass (no 2D overlay!), `More App Slots`-compatible via `phone_clone_pool`, **native bottom-right navigation prompts**, permanent dark mode (`#121317`) with subtle animated dark gradient, **animated `ForzaVICE` logo**, 4 tabs (*Overview*, *Perks*, *Drivers*, *Settings*), and stepped (*menu cranté*) controls for toggle key, language, and SFX volume.
 - **Lumina SFX (MIT)**: 13 scoring cues + **7 subtle tactile UI cues** (toggleable in *Settings*), default volume **`16%`** (7 steps: `0 / 8 / 16 / 30 / 50 / 75 / 100%`).
-- **No companion desktop app, zero physics edits, zero save-file edits** (scores live separately in `scripts\.data\forzavice.json`).
+- **Offline by default, zero physics edits, zero `.sav` edits** (scores live separately in `scripts\.data\forzavice.json`; the online Companion is strictly optional and opt-in).
 
 ## Installation
 

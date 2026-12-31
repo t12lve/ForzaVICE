@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Contact — ForzaVICE</title>
+  <link rel="alternate" hreflang="en" href="https://t12lve.github.io/ForzaVICE/contact.html">
+  <link rel="stylesheet" href="../site.css">
+  <style>
+    .hp{position:absolute;left:-9999px;opacity:0;pointer-events:none}
+    #status{margin-top:16px;padding:14px 16px;background:var(--color-fog);border-left:3px solid var(--color-carbon);display:none}
+    #status.show{display:block}
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="lockup" href="index.html">
+      <img src="../media/mark.png" alt="Emblème ForzaVICE" width="32" height="32">
+      <span class="brand">ForzaVICE</span>
+      <span class="tagline">Chaîne de prouesses pour GTA VI</span>
+    </a>
+    <nav class="topnav">
+      <a href="index.html">Accueil</a>
+      <a href="leaderboard.html">Classement</a>
+      <a href="PRIVACY.html">Confidentialité</a>
+      <a href="../contact.html">English</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc">
+  <h1>Contact</h1>
+  <p class="note">Utilisez ce formulaire confidentiel pour toute demande RGPD, signalement sur le classement, rapport de bug ou retour. Votre message est transmis de manière sécurisée sans exposer d'adresse personnelle. Voir la <a href="PRIVACY.html">Politique de confidentialité</a> (conservation max 90 jours).</p>
+
+  <form id="cf" novalidate>
+    <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <label class="field-lbl" for="cat">Catégorie</label>
+    <select id="cat" name="category">
+      <option value="gdpr">RGPD / Confidentialité / Suppression</option>
+      <option value="report">Signalement classement / Triche</option>
+      <option value="bug">Rapport de bug</option>
+      <option value="feedback" selected>Retour / Question</option>
+      <option value="other">Autre</option>
+    </select>
+    <label class="field-lbl" for="subj">Objet *</label>
+    <input id="subj" name="subject" type="text" required minlength="3" maxlength="100" placeholder="Résumé court de votre demande">
+    <label class="field-lbl" for="reply">Votre e-mail (facultatif, uniquement pour recevoir une réponse)</label>
+    <input id="reply" name="reply_email" type="email" maxlength="120" placeholder="vous@exemple.fr">
+    <label class="field-lbl" for="pid">Player ID (facultatif, utile pour RGPD ou classement)</label>
+    <input id="pid" name="player_id" type="text" maxlength="64" placeholder="UUID affiché dans Companion → Réglages">
+    <label class="field-lbl" for="msg">Message *</label>
+    <textarea id="msg" name="message" required minlength="10" maxlength="3000" rows="6" placeholder="Décrivez votre demande..."></textarea>
+    <p style="margin-top:24px"><button class="btn-flat" type="submit" id="btn">Envoyer le message</button></p>
+    <div id="status"></div>
+  </form>
+</main>
+
+<footer class="dark-footer">
+  <div class="footer-inner">
+    <div class="lang-row"><a href="../contact.html">English</a><a href="contact.html">Français</a></div>
+    <div class="footer-cols">
+      <div class="footer-col"><h4>ForzaVICE</h4><ul><li><a href="index.html">Accueil</a></li><li><a href="GUIDE.html">Guide</a></li></ul></div>
+      <div class="footer-col"><h4>Classement</h4><ul><li><a href="leaderboard.html">Top 100 mensuel</a></li></ul></div>
+      <div class="footer-col"><h4>Légal &amp; Confidentialité</h4><ul><li><a href="PRIVACY.html">Confidentialité (RGPD)</a></li><li><a href="TERMS.html">CGU</a></li></ul></div>
+      <div class="footer-col"><h4>Projet</h4><ul><li><a href="https://github.com/t12lve/ForzaVICE">GitHub</a></li></ul></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const API = "https://forzavice-api.2hellv.workers.dev/v1/contact";
+document.getElementById("cf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = document.getElementById("status");
+  const btn = document.getElementById("btn");
+  st.className = "";
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  if ((payload.subject || "").trim().length < 3 || (payload.message || "").trim().length < 10) {
+    st.className = "show"; st.textContent = "Indiquez un objet (3 car. min) et un message (10 car. min)."; return;
+  }
+  btn.disabled = true; btn.textContent = "Envoi...";
+  try {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
+    st.className = "show";
+    st.textContent = "Message envoyé. Référence ticket : #" + (d.ticket_id || "OK");
+    e.target.reset();
+  } catch (err) {
+    st.className = "show";
+    st.textContent = "Envoi impossible (" + err.message + "). Réessayez plus tard.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Envoyer le message";
+  }
+});
+</script>
+</body>
+</html>

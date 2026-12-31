@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_VERSION = "2.1.2"
+DEFAULT_VERSION = "2.2.0"
 DEFAULT_VISE_DIR = Path(os.environ.get("VISE_RUNTIME_DIR", r"D:\Kiffeur\runtime\native"))
 ISCC_FALLBACK = Path(r"C:\Users\t12lve\AppData\Local\Programs\Inno Setup 6\ISCC.exe")
 
@@ -237,8 +237,13 @@ def main() -> None:
             if ep.is_file():
                 zf.write(ep, extra)
 
-    # 7. Write SHA256SUMS.txt
-    targets = (setup_name, inst_zip_name, "ForzaVICE.zip")
+    # 7. Copy standalone Companion binary (optional) and write SHA256SUMS.txt
+    comp_src = ROOT / "companion" / "target" / "release" / "ForzaVICE-Companion.exe"
+    targets = [setup_name, inst_zip_name, "ForzaVICE.zip"]
+    if comp_src.is_file():
+        comp_dst = dist_root / "ForzaVICE-Companion.exe"
+        shutil.copy2(comp_src, comp_dst)
+        targets.append("ForzaVICE-Companion.exe")
     lines = []
     for n in targets:
         p = dist_root / n

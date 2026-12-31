@@ -1,6 +1,9 @@
 # Build outputs (shipped as GitHub Release assets, never committed)
 dist/
 installeur/_deps_vise/
+companion/target/
+backend/wrangler.jsonc
+backend/.wrangler/
 
 # Local QA workspace: captures, sandbox data, logs, pids, save backups
 essai/

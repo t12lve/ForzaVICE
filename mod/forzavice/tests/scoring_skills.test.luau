@@ -513,12 +513,19 @@ T.test("spoiler-free chapter-gated leaderboard, always-visible VIPs, persistence
     end
 
     -- Default Ch.1: VIPs + Ch.1 visible, Ch.2/3/4 hidden (zero spoilers!)
-    T.equal(#Engine.snapshot.leaderboard, 10) -- 5 VIP + 4 Ch.1 + player
+    T.equal(#Engine.snapshot.leaderboard, 12) -- 7 VIP + 4 Ch.1 + player
     T.truthy(has_driver("t12lve") ~= nil and has_driver("t12lve").is_vip)
     T.truthy(has_driver("Vakco") ~= nil and has_driver("Vakco").is_vip)
     T.truthy(has_driver("Sw3tch") ~= nil and has_driver("Sw3tch").is_vip)
     T.truthy(has_driver("Pink Rabbit") ~= nil and has_driver("Pink Rabbit").is_vip)
+    T.truthy(has_driver("Amnesia") ~= nil and has_driver("Amnesia").is_vip)
     T.truthy(has_driver("Octet") ~= nil and has_driver("Octet").is_vip)
+    T.truthy(has_driver("Kushamne") ~= nil and has_driver("Kushamne").is_vip)
+    -- Kushamne is ALWAYS last with score 12, even when player has 0
+    local board_ch1 = Engine.snapshot.leaderboard
+    T.equal(board_ch1[#board_ch1].name, "Kushamne")
+    T.equal(board_ch1[#board_ch1].total_score, 12)
+    T.equal(board_ch1[#board_ch1].best_chain, 12)
     T.truthy(has_driver("Lucia Caminos") ~= nil)
     T.truthy(has_driver("Jason Duval") ~= nil)
     T.truthy(has_driver("Brian Heder") ~= nil)
@@ -529,14 +536,14 @@ T.test("spoiler-free chapter-gated leaderboard, always-visible VIPs, persistence
 
     -- Advance to Ch.2 -> Dre'Quan Priest & Lori Heder appear, Ch.3+ still hidden
     Engine.set_chapter(2)
-    T.equal(#Engine.snapshot.leaderboard, 12)
+    T.equal(#Engine.snapshot.leaderboard, 14)
     T.truthy(has_driver("Dre'Quan Priest") ~= nil)
     T.truthy(has_driver("Lori Heder") ~= nil)
     T.equal(has_driver("Raul Bautista"), nil)
 
-    -- Ch.4 -> all 16 real GTA VI / VIP drivers + player = 17
+    -- Ch.4 -> all 18 real GTA VI / VIP drivers + player = 19
     Engine.set_chapter(4)
-    T.equal(#Engine.snapshot.leaderboard, 17)
+    T.equal(#Engine.snapshot.leaderboard, 19)
     T.truthy(has_driver("Boobie Ike") ~= nil)
     T.truthy(has_driver("Bae-Luxe") ~= nil)
     T.truthy(has_driver("Roxy") ~= nil)
@@ -546,6 +553,10 @@ T.test("spoiler-free chapter-gated leaderboard, always-visible VIPs, persistence
     local cal_before = has_driver("Cal Hampton").total_score
     Engine.debug_inject_event("sim_npcs", {})
     T.truthy(has_driver("Cal Hampton").total_score > cal_before, "rival score simulated upward")
+    -- Kushamne stays pinned last at 12 even after NPC simulation
+    local board_after = Engine.snapshot.leaderboard
+    T.equal(board_after[#board_after].name, "Kushamne")
+    T.equal(board_after[#board_after].total_score, 12)
 
     -- Verify player persists across Engine.init()
     Engine.debug_inject_event("chain_boost", { points = 1000 })

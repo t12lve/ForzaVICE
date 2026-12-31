@@ -62,6 +62,7 @@ export type LeaderboardEntry = {
     is_player: boolean,
     is_vip: boolean,
     min_chapter: number,
+    always_last: boolean?,
 }
 
 export type JuiceEvent = {
@@ -84,10 +85,20 @@ local state = {
     best_drift = 0,
     best_jump_m = 0.0,
     max_kmh = 0.0,
+    season_id = "",
+    season_banked = 0,
+    season_best_chain = 0,
+    season_best_drift = 0,
+    season_best_jump_m = 0.0,
+    season_max_kmh = 0.0,
+    season_seq = 0,
+    season_skills = 0,
+    season_chain_hash = "0000000000000000",
+    season_sig = "",
     skills_count = {} :: { [string]: number },
     perks_unlocked = {} :: { [string]: boolean },
     perks_enabled = {} :: { [string]: boolean },
-    npc_pilots = {} :: { { id: string, name: string, tag: string, min_chapter: number, is_vip: boolean, best_chain: number, total_score: number, specialty: string, max_total: number } },
+    npc_pilots = {} :: { { id: string, name: string, tag: string, min_chapter: number, is_vip: boolean, best_chain: number, total_score: number, specialty: string, max_total: number, always_last: boolean } },
 }
 
 -- Live chain state
@@ -131,6 +142,8 @@ local dirty_save = false
 local dirty_board = true
 local dirty_perks = true
 local cached_board: { LeaderboardEntry } = {}
+local cached_board_chain: { LeaderboardEntry } = {}
+local cached_online_board: any = nil
 local cached_perks: { PerkView } = {}
 local save_accum_s = 0.0
 local last_in_vehicle = false
@@ -140,6 +153,9 @@ local last_speed_kmh = 0.0
 local last_clock_str = "16:30"
 local last_ped_phone_active = false
 local last_phone_state = -1
+local last_wanted_level = 0
+local last_in_pursuit = false
+local pursuit_override: number? = nil
 local last_cam = { x = 0.0, y = 0.0, z = 0.0, heading = 0.0 }
 local rng_state = 133742
 
@@ -194,6 +210,139 @@ local function has_storage(): boolean
         and type(vise.storage.set) == "function"
 end
 
+local function current_season_id(): string
+    if type(vise) == "table" and type(vise.time) == "table" and type(vise.time.date) == "function" then
+        local ok, d = pcall(vise.time.date, "!*t")
+        if ok and type(d) == "table" and type(d.year) == "number" and type(d.month) == "number" then
+            return string.format("%04d-%02d", d.year, d.month)
+        end
+    end
+    if type(os) == "table" and type(os.date) == "function" then
+        local ok, s = pcall(os.date, "!%Y-%m")
+        if ok and type(s) == "string" and #s == 7 then
+            return s
+        end
+    end
+    return "2026-12"
+end
+
+-- Pure Luau SHA-256 (bit32) for anti-tamper seasonal integrity seal (matches Rust Companion & Worker)
+local SHA256_K = {
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+}
+
+local function sha256_hex(msg: string): string
+    local len = #msg
+    local bit_len = len * 8
+    local pad_len = (55 - (len % 64)) % 64
+    local padded = msg .. "\128" .. string.rep("\0", pad_len)
+        .. string.char(
+            0, 0, 0, 0,
+            bit32.band(bit32.rshift(bit_len, 24), 0xFF),
+            bit32.band(bit32.rshift(bit_len, 16), 0xFF),
+            bit32.band(bit32.rshift(bit_len, 8), 0xFF),
+            bit32.band(bit_len, 0xFF)
+        )
+    local h0, h1, h2, h3 = 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
+    local h4, h5, h6, h7 = 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    local w = table.create(64, 0)
+    for blk = 1, #padded, 64 do
+        for i = 0, 15 do
+            local j = blk + i * 4
+            local b1, b2, b3, b4 = string.byte(padded, j, j + 3)
+            w[i + 1] = bit32.bor(bit32.lshift(b1, 24), bit32.lshift(b2, 16), bit32.lshift(b3, 8), b4)
+        end
+        for i = 17, 64 do
+            local w15 = w[i - 15]
+            local w2 = w[i - 2]
+            local s0 = bit32.bxor(bit32.rrotate(w15, 7), bit32.rrotate(w15, 18), bit32.rshift(w15, 3))
+            local s1 = bit32.bxor(bit32.rrotate(w2, 17), bit32.rrotate(w2, 19), bit32.rshift(w2, 10))
+            w[i] = bit32.band(w[i - 16] + s0 + w[i - 7] + s1, 0xFFFFFFFF)
+        end
+        local a, b, c, d, e, f, g, h = h0, h1, h2, h3, h4, h5, h6, h7
+        for i = 1, 64 do
+            local s1 = bit32.bxor(bit32.rrotate(e, 6), bit32.rrotate(e, 11), bit32.rrotate(e, 25))
+            local ch = bit32.bxor(bit32.band(e, f), bit32.band(bit32.bnot(e), g))
+            local t1 = bit32.band(h + s1 + ch + SHA256_K[i] + w[i], 0xFFFFFFFF)
+            local s0 = bit32.bxor(bit32.rrotate(a, 2), bit32.rrotate(a, 13), bit32.rrotate(a, 22))
+            local maj = bit32.bxor(bit32.band(a, b), bit32.band(a, c), bit32.band(b, c))
+            local t2 = bit32.band(s0 + maj, 0xFFFFFFFF)
+            h, g, f, e = g, f, e, bit32.band(d + t1, 0xFFFFFFFF)
+            d, c, b, a = c, b, a, bit32.band(t1 + t2, 0xFFFFFFFF)
+        end
+        h0 = bit32.band(h0 + a, 0xFFFFFFFF)
+        h1 = bit32.band(h1 + b, 0xFFFFFFFF)
+        h2 = bit32.band(h2 + c, 0xFFFFFFFF)
+        h3 = bit32.band(h3 + d, 0xFFFFFFFF)
+        h4 = bit32.band(h4 + e, 0xFFFFFFFF)
+        h5 = bit32.band(h5 + f, 0xFFFFFFFF)
+        h6 = bit32.band(h6 + g, 0xFFFFFFFF)
+        h7 = bit32.band(h7 + h, 0xFFFFFFFF)
+    end
+    return string.format("%08x%08x%08x%08x%08x%08x%08x%08x", h0, h1, h2, h3, h4, h5, h6, h7)
+end
+
+local function compute_season_sig(): string
+    local j10 = math.floor((state.season_best_jump_m or 0.0) * 10.0 + 0.5)
+    local k10 = math.floor((state.season_max_kmh or 0.0) * 10.0 + 0.5)
+    local payload = string.format(
+        "FV2|SIG|9f4c2a7e1b8d|%s|%d|%d|%d|%d|%d|%d|%d|%s",
+        state.season_id,
+        state.season_banked,
+        state.season_best_chain,
+        state.season_best_drift,
+        j10,
+        k10,
+        state.season_seq,
+        state.season_skills,
+        state.season_chain_hash
+    )
+    return string.sub(sha256_hex(payload), 1, 32)
+end
+
+local function ensure_current_season()
+    local cur = current_season_id()
+    if state.season_id ~= cur then
+        state.season_id = cur
+        state.season_banked = 0
+        state.season_best_chain = 0
+        state.season_best_drift = 0
+        state.season_best_jump_m = 0.0
+        state.season_max_kmh = 0.0
+        state.season_seq = 0
+        state.season_skills = 0
+        state.season_chain_hash = "0000000000000000"
+        state.season_sig = compute_season_sig()
+        dirty_save = true
+        dirty_board = true
+    end
+end
+
+local function load_online_cache()
+    cached_online_board = nil
+    if not has_storage() then
+        return
+    end
+    local ok, raw = pcall(vise.storage.get, Config.ONLINE_CACHE_KEY)
+    if not ok or type(raw) ~= "table" then
+        return
+    end
+    if raw.opted_in ~= true or raw.season_id ~= state.season_id then
+        return
+    end
+    if type(raw.total) ~= "table" or type(raw.chain) ~= "table" then
+        return
+    end
+    cached_online_board = raw
+end
+
 local function init_npcs()
     state.npc_pilots = {}
     for _, seed in Config.LEADERBOARD.npc_seed_pilots do
@@ -207,6 +356,7 @@ local function init_npcs()
             total_score = seed.total_score,
             specialty = seed.specialty,
             max_total = seed.max_total,
+            always_last = seed.always_last == true,
         })
     end
 end
@@ -226,6 +376,7 @@ local function save_state(force: boolean?)
             total_score = p.total_score,
         })
     end
+    state.season_sig = compute_season_sig()
     local ok = pcall(vise.storage.set, Config.STORAGE_KEY, {
         enabled = state.enabled,
         lang = state.lang,
@@ -239,6 +390,16 @@ local function save_state(force: boolean?)
         best_drift = state.best_drift,
         best_jump_m = state.best_jump_m,
         max_kmh = state.max_kmh,
+        season_id = state.season_id,
+        season_banked = state.season_banked,
+        season_best_chain = state.season_best_chain,
+        season_best_drift = state.season_best_drift,
+        season_best_jump_m = state.season_best_jump_m,
+        season_max_kmh = state.season_max_kmh,
+        season_seq = state.season_seq,
+        season_skills = state.season_skills,
+        season_chain_hash = state.season_chain_hash,
+        season_sig = state.season_sig,
         skills_count = state.skills_count,
         perks_unlocked = state.perks_unlocked,
         perks_enabled = state.perks_enabled,
@@ -262,16 +423,28 @@ local function load_state()
     state.best_drift = 0
     state.best_jump_m = 0.0
     state.max_kmh = 0.0
+    state.season_id = current_season_id()
+    state.season_banked = 0
+    state.season_best_chain = 0
+    state.season_best_drift = 0
+    state.season_best_jump_m = 0.0
+    state.season_max_kmh = 0.0
+    state.season_seq = 0
+    state.season_skills = 0
+    state.season_chain_hash = "0000000000000000"
+    state.season_sig = compute_season_sig()
     state.skills_count = {}
     state.perks_unlocked = {}
     state.perks_enabled = {}
     init_npcs()
 
     if not has_storage() then
+        cached_online_board = nil
         return
     end
     local ok, raw = pcall(vise.storage.get, Config.STORAGE_KEY)
     if not ok or type(raw) ~= "table" then
+        load_online_cache()
         return
     end
     if type(raw.enabled) == "boolean" then state.enabled = raw.enabled end
@@ -295,6 +468,34 @@ local function load_state()
     if type(raw.best_drift) == "number" then state.best_drift = math.max(0, math.floor(raw.best_drift)) end
     if type(raw.best_jump_m) == "number" then state.best_jump_m = math.max(0.0, raw.best_jump_m) end
     if type(raw.max_kmh) == "number" then state.max_kmh = math.max(0.0, raw.max_kmh) end
+    if type(raw.season_id) == "string" and raw.season_id == state.season_id then
+        if type(raw.season_banked) == "number" then state.season_banked = math.max(0, math.floor(raw.season_banked)) end
+        if type(raw.season_best_chain) == "number" then state.season_best_chain = math.max(0, math.floor(raw.season_best_chain)) end
+        if type(raw.season_best_drift) == "number" then state.season_best_drift = math.max(0, math.floor(raw.season_best_drift)) end
+        if type(raw.season_best_jump_m) == "number" then state.season_best_jump_m = math.max(0.0, raw.season_best_jump_m) end
+        if type(raw.season_max_kmh) == "number" then state.season_max_kmh = math.max(0.0, raw.season_max_kmh) end
+        if type(raw.season_seq) == "number" then state.season_seq = math.max(0, math.floor(raw.season_seq)) end
+        if type(raw.season_skills) == "number" then state.season_skills = math.max(0, math.floor(raw.season_skills)) end
+        if type(raw.season_chain_hash) == "string" and #raw.season_chain_hash == 16 then
+            state.season_chain_hash = raw.season_chain_hash
+        end
+        -- Anti-tamper check: if seasonal counters were manually edited outside the game, reset seasonal counters!
+        local expected_sig = compute_season_sig()
+        if raw.season_sig ~= expected_sig and (state.season_banked > 0 or state.season_best_chain > 0) then
+            state.season_banked = 0
+            state.season_best_chain = 0
+            state.season_best_drift = 0
+            state.season_best_jump_m = 0.0
+            state.season_max_kmh = 0.0
+            state.season_seq = 0
+            state.season_skills = 0
+            state.season_chain_hash = "0000000000000000"
+            state.season_sig = compute_season_sig()
+            dirty_save = true
+        else
+            state.season_sig = expected_sig
+        end
+    end
     if type(raw.skills_count) == "table" then
         for k, v in raw.skills_count do
             if type(k) == "string" and type(v) == "number" then
@@ -325,7 +526,10 @@ local function load_state()
         end
         for _, p in state.npc_pilots do
             local saved_p = by_id[p.id]
-            if saved_p ~= nil then
+            if p.always_last then
+                p.best_chain = p.max_total
+                p.total_score = p.max_total
+            elseif saved_p ~= nil then
                 if type(saved_p.best_chain) == "number" then
                     p.best_chain = math.max(p.best_chain, math.floor(saved_p.best_chain))
                 end
@@ -335,6 +539,7 @@ local function load_state()
             end
         end
     end
+    load_online_cache()
 end
 
 local function perk_active(id: string): boolean
@@ -366,7 +571,13 @@ end
 
 local function effective_max_multiplier(): number
     local m = base_max_multiplier()
-    return if skill_song_active then m * 2 else m
+    if skill_song_active then
+        m *= 2
+    end
+    if last_in_pursuit then
+        m *= Config.CHAIN.pursuit_mult_factor
+    end
+    return m
 end
 
 local function compute_grace_s(): number
@@ -384,7 +595,13 @@ local function compute_multiplier(score: number): number
             break
         end
     end
-    return if skill_song_active then m * 2 else m
+    if skill_song_active then
+        m *= 2
+    end
+    if last_in_pursuit then
+        m *= Config.CHAIN.pursuit_mult_factor
+    end
+    return m
 end
 
 local function push_juice(kind: string, tier: number?, strength: number?)
@@ -452,6 +669,7 @@ local function build_leaderboard(): ({ LeaderboardEntry }, number)
                 is_player = false,
                 is_vip = p.is_vip,
                 min_chapter = p.min_chapter,
+                always_last = p.always_last,
             })
         end
     end
@@ -466,8 +684,14 @@ local function build_leaderboard(): ({ LeaderboardEntry }, number)
         is_player = true,
         is_vip = false,
         min_chapter = 0,
+        always_last = false,
     })
     table.sort(list, function(a, b)
+        local a_last = a.always_last == true
+        local b_last = b.always_last == true
+        if a_last ~= b_last then
+            return not a_last
+        end
         if a.total_score ~= b.total_score then
             return a.total_score > b.total_score
         end
@@ -484,6 +708,58 @@ local function build_leaderboard(): ({ LeaderboardEntry }, number)
         end
     end
     return list, p_rank
+end
+
+local function build_chain_leaderboard(): { LeaderboardEntry }
+    local list: { LeaderboardEntry } = {}
+    for _, p in state.npc_pilots do
+        if p.min_chapter <= story_chapter then
+            table.insert(list, {
+                rank = 0,
+                name = p.name,
+                tag = p.tag,
+                best_chain = p.best_chain,
+                total_score = p.total_score,
+                score = p.best_chain,
+                specialty = p.specialty,
+                is_player = false,
+                is_vip = p.is_vip,
+                min_chapter = p.min_chapter,
+                always_last = p.always_last,
+            })
+        end
+    end
+    table.insert(list, {
+        rank = 0,
+        name = Words.get(state.lang, "player_name"),
+        tag = Words.get(state.lang, "player_tag"),
+        best_chain = state.best_chain,
+        total_score = state.total_banked,
+        score = state.best_chain,
+        specialty = "all",
+        is_player = true,
+        is_vip = false,
+        min_chapter = 0,
+        always_last = false,
+    })
+    table.sort(list, function(a, b)
+        local a_last = a.always_last == true
+        local b_last = b.always_last == true
+        if a_last ~= b_last then
+            return not a_last
+        end
+        if a.best_chain ~= b.best_chain then
+            return a.best_chain > b.best_chain
+        end
+        if a.total_score ~= b.total_score then
+            return a.total_score > b.total_score
+        end
+        return a.name < b.name
+    end)
+    for i, entry in list do
+        entry.rank = i
+    end
+    return list
 end
 
 local function build_perks_view(): { PerkView }
@@ -544,7 +820,7 @@ local function add_skill_award(skill_id: string, raw_points: number, tier: numbe
         chain_active = true
         base_score = 0
         display_score = 0.0
-        multiplier = if skill_song_active then 2 else 1
+        multiplier = compute_multiplier(0)
         distinct_skills = {}
         distinct_count = 0
         shield_used_this_chain = false
@@ -562,9 +838,15 @@ local function add_skill_award(skill_id: string, raw_points: number, tier: numbe
             distinct_count += 1
         end
         state.skills_count[skill_id] = (state.skills_count[skill_id] or 0) + 1
+        state.season_skills += 1
         dirty_save = true
-        if skill_id == "air" and type(value) == "number" and value > state.best_jump_m then
-            state.best_jump_m = value
+        if skill_id == "air" and type(value) == "number" then
+            if value > state.best_jump_m then
+                state.best_jump_m = value
+            end
+            if value > state.season_best_jump_m then
+                state.season_best_jump_m = value
+            end
         end
         push_toast(skill_id, pts, tier)
         if skill_id == "nearmiss" then
@@ -574,9 +856,16 @@ local function add_skill_award(skill_id: string, raw_points: number, tier: numbe
         end
     end
 
-    if (skill_id == "drift" or skill_id == "edrift") and type(value) == "number" and value > state.best_drift then
-        state.best_drift = math.floor(value)
-        dirty_save = true
+    if (skill_id == "drift" or skill_id == "edrift") and type(value) == "number" then
+        local dv = math.floor(value)
+        if dv > state.best_drift then
+            state.best_drift = dv
+            dirty_save = true
+        end
+        if dv > state.season_best_drift then
+            state.season_best_drift = dv
+            dirty_save = true
+        end
     end
 
     multiplier = compute_multiplier(base_score)
@@ -596,14 +885,31 @@ local function bank_chain()
         return
     end
 
+    ensure_current_season()
     local old_board, old_rank = build_leaderboard()
     local prev_best = state.best_chain
 
     state.total_banked += total
+    state.season_banked += total
     local is_record = total > prev_best
     if is_record then
         state.best_chain = total
     end
+    if total > state.season_best_chain then
+        state.season_best_chain = total
+    end
+    state.season_seq += 1
+    state.season_chain_hash = string.sub(sha256_hex(string.format(
+        "FV2|CH|%s|%s|%d|%d|%d|%d|%d",
+        state.season_chain_hash,
+        state.season_id,
+        state.season_seq,
+        total,
+        state.season_banked,
+        state.season_best_chain,
+        state.season_skills
+    )), 1, 16)
+    state.season_sig = compute_season_sig()
     dirty_save = true
     dirty_board = true
 
@@ -657,7 +963,10 @@ end
 local function simulate_npcs()
     local cfg = Config.LEADERBOARD
     for _, p in state.npc_pilots do
-        if p.min_chapter <= story_chapter and p.total_score < p.max_total then
+        if p.always_last then
+            p.total_score = p.max_total
+            p.best_chain = p.max_total
+        elseif p.min_chapter <= story_chapter and p.total_score < p.max_total then
             local gain = math.floor(cfg.min_growth_pts + rand01() * (cfg.max_growth_pts - cfg.min_growth_pts))
             p.total_score = math.min(p.max_total, p.total_score + gain)
             local maybe_chain = math.floor(gain * (2.5 + rand01() * 3.0))
@@ -673,6 +982,7 @@ end
 local function sync_snapshot()
     if dirty_board then
         cached_board, last_player_rank = build_leaderboard()
+        cached_board_chain = build_chain_leaderboard()
         dirty_board = false
     end
     if dirty_perks then
@@ -745,10 +1055,19 @@ local function sync_snapshot()
             best_drift = state.best_drift,
             best_jump_m = state.best_jump_m,
             max_kmh = state.max_kmh,
+            season_id = state.season_id,
+            season_banked = state.season_banked,
+            season_best_chain = state.season_best_chain,
+            season_best_drift = state.season_best_drift,
+            season_best_jump_m = state.season_best_jump_m,
+            season_max_kmh = state.season_max_kmh,
             skills_count = counts_copy,
         },
         perks = cached_perks,
         leaderboard = board,
+        leaderboard_chain = cached_board_chain,
+        online_board = cached_online_board,
+        season_id = state.season_id,
         lang = state.lang,
         langs = Config.LANGS,
         lang_idx = lang_idx,
@@ -776,6 +1095,8 @@ local function sync_snapshot()
         clock_str = last_clock_str,
         ped_phone_active = last_ped_phone_active,
         phone_state = last_phone_state,
+        wanted_level = last_wanted_level,
+        in_pursuit = last_in_pursuit,
     }
 end
 
@@ -815,6 +1136,9 @@ function Engine.init()
     ui_sfx_queue = {}
     story_chapter = 1
     chapter_override = false
+    last_wanted_level = 0
+    last_in_pursuit = false
+    pursuit_override = nil
     sim_accum_s = 0.0
     save_accum_s = 0.0
     landing_grace_t = 0.0
@@ -842,6 +1166,22 @@ function Engine.step_sample(sample: any, dt: number)
     end
     last_ped_phone_active = (sample.ped_phone_active == true)
     last_phone_state = if type(sample.phone_state) == "number" then sample.phone_state else -1
+    local prev_pursuit = last_in_pursuit
+    if pursuit_override ~= nil then
+        last_wanted_level = pursuit_override
+        last_in_pursuit = pursuit_override > 0
+    else
+        local wl = if type(sample.wanted_level) == "number" then math.max(0, math.floor(sample.wanted_level)) else 0
+        last_wanted_level = wl
+        last_in_pursuit = (sample.in_pursuit == true) or (wl > 0)
+    end
+    if chain_active and last_in_pursuit ~= prev_pursuit then
+        local prev_m = multiplier
+        multiplier = compute_multiplier(base_score)
+        if multiplier > prev_m then
+            push_juice("mult_up", math.min(math.floor(multiplier), 4), 1.0)
+        end
+    end
     if not chapter_override and sample.chapter_latched == true and type(sample.story_chapter) == "number" then
         local ch = math.clamp(math.floor(sample.story_chapter), 0, 5)
         if ch ~= story_chapter then
@@ -915,9 +1255,15 @@ function Engine.step_sample(sample: any, dt: number)
     end
 
     -- Track top speed
-    if sample.in_vehicle and (sample.kmh or 0.0) > state.max_kmh then
-        state.max_kmh = sample.kmh
-        dirty_save = true
+    if sample.in_vehicle and (sample.kmh or 0.0) > 0 then
+        if sample.kmh > state.max_kmh then
+            state.max_kmh = sample.kmh
+            dirty_save = true
+        end
+        if sample.kmh > state.season_max_kmh then
+            state.season_max_kmh = sample.kmh
+            dirty_save = true
+        end
     end
 
     -- Post-landing crash immunity timer
@@ -1199,6 +1545,16 @@ function Engine.reset_records()
     state.best_drift = 0
     state.best_jump_m = 0.0
     state.max_kmh = 0.0
+    state.season_id = current_season_id()
+    state.season_banked = 0
+    state.season_best_chain = 0
+    state.season_best_drift = 0
+    state.season_best_jump_m = 0.0
+    state.season_max_kmh = 0.0
+    state.season_seq = 0
+    state.season_skills = 0
+    state.season_chain_hash = "0000000000000000"
+    state.season_sig = compute_season_sig()
     state.skills_count = {}
     state.perks_unlocked = {}
     state.perks_enabled = {}
@@ -1301,6 +1657,14 @@ function Engine.debug_inject_event(kind: string, payload: any)
         save_state(true)
     elseif kind == "set_in_vehicle" then
         last_in_vehicle = (p.in_vehicle ~= false)
+    elseif kind == "pursuit" then
+        local wl = math.max(0, math.floor(tonumber(p.wanted) or 0))
+        pursuit_override = if p.clear == true then nil else wl
+        last_wanted_level = wl
+        last_in_pursuit = wl > 0
+        if chain_active then
+            multiplier = compute_multiplier(base_score)
+        end
     elseif kind == "sim_npcs" then
         simulate_npcs()
     elseif kind == "clear" then

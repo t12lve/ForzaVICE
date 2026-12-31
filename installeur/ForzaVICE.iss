@@ -1,10 +1,10 @@
 ; Installeur autonome Windows de ForzaVICE (Inno Setup 6).
-; - Aucune app compagnon : mod en jeu + installeur autonome uniquement.
+; - Propose le mod en jeu + l'app ForzaVICE Companion optionnelle (Rust natif, zero WebView).
 ; - Auto-detecte BOTH le dossier du lanceur (tequila.exe) ET la zone d'installation GTA VI.
 ; - Dependances VISE intelligentes : decochees automatiquement si deja presentes, cochees si manquantes.
 ; - Lance par outils/empaqueter.py (dependances propres MIT stagees dans _deps_vise\).
 #ifndef Version
-  #define Version "2.1.2"
+  #define Version "2.2.0"
 #endif
 #define Chez "{autopf}\ForzaVICE"
 
@@ -53,6 +53,8 @@ en.CompMnk=VISE Keyboard/Mouse (vise-mnk.asi — optional)
 fr.CompMnk=VISE Clavier/Souris (vise-mnk.asi — optionnel)
 en.CompVfs=VISE VFS (vise-vfs.asi — optional)
 fr.CompVfs=VISE VFS (vise-vfs.asi — optionnel)
+en.CompCompanion=ForzaVICE Companion (native Rust app for optional online Top 100 leaderboard)
+fr.CompCompanion=ForzaVICE Companion (appli Rust native pour le Top 100 en ligne opt-in)
 
 en.LauncherLbl=Launcher folder (tequila.exe):
 fr.LauncherLbl=Dossier du lanceur (tequila.exe) :
@@ -94,6 +96,8 @@ en.StOverlayOff=disabled or missing (checked)
 fr.StOverlayOff=désactivé ou absent (coché)
 en.ReadReadme=Open README
 fr.ReadReadme=Ouvrir le lisez-moi
+en.LaunchCompanion=Launch ForzaVICE Companion (Horizon & Online Top 100)
+fr.LaunchCompanion=Lancer ForzaVICE Companion (Horizon & Top 100 en ligne)
 en.BrowseGameTitle=Select your GTA VI game installation folder (containing data\ttdb)
 fr.BrowseGameTitle=Sélectionnez la zone d'installation de GTA VI (contenant data\ttdb)
 
@@ -103,6 +107,7 @@ Name: "dep_vise"; Description: "{cm:CompVise}"
 Name: "dep_overlay"; Description: "{cm:CompOverlay}"
 Name: "dep_mnk"; Description: "{cm:CompMnk}"
 Name: "dep_vfs"; Description: "{cm:CompVfs}"
+Name: "companion"; Description: "{cm:CompCompanion}"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\packages\forzavice"; Check: TargetClassic
@@ -153,8 +158,13 @@ Source: "..\paquet\LISEZMOI.txt"; DestDir: "{#Chez}"; Languages: fr; Flags: igno
 Source: "..\paquet\README.txt"; DestDir: "{#Chez}"; Languages: en; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{#Chez}"; Flags: ignoreversion
 Source: "..\README.en.md"; DestDir: "{#Chez}"; Flags: ignoreversion
+Source: "..\companion\target\release\ForzaVICE-Companion.exe"; DestDir: "{#Chez}"; Components: companion; Flags: ignoreversion skipifsourcedoesntexist
+
+[Icons]
+Name: "{userprograms}\ForzaVICE\ForzaVICE Companion"; Filename: "{#Chez}\ForzaVICE-Companion.exe"; IconFilename: "{#Chez}\ForzaVICE.ico"; Components: companion
 
 [Run]
+Filename: "{#Chez}\ForzaVICE-Companion.exe"; Description: "{cm:LaunchCompanion}"; Components: companion; Flags: postinstall shellexec nowait skipifsilent unchecked
 Filename: "{#Chez}\LISEZMOI.txt"; Description: "{cm:ReadReadme}"; Languages: fr; Flags: postinstall shellexec nowait skipifsilent unchecked
 Filename: "{#Chez}\README.txt"; Description: "{cm:ReadReadme}"; Languages: en; Flags: postinstall shellexec nowait skipifsilent unchecked
 
@@ -804,6 +814,39 @@ begin
   Result := Souci(WizardDirValue);
 end;
 
+function JsonEscape(const S: string): string;
+begin
+  Result := S;
+  StringChangeEx(Result, '\', '\\', True);
+  StringChangeEx(Result, '"', '\"', True);
+end;
+
+procedure WriteCompanionConfig(const LauncherDir, GameDir: string);
+var
+  CfgDir, CfgFile, EngineName, StoragePath, Body: string;
+begin
+  CfgDir := ExpandConstant('{userappdata}\ForzaVICE');
+  ForceDirectories(CfgDir);
+  if TargetNative() then
+  begin
+    EngineName := 'native';
+    StoragePath := AddBackslash(LauncherDir) + 'native\scripts\.data\forzavice.json';
+  end
+  else
+  begin
+    EngineName := 'classic';
+    StoragePath := AddBackslash(LauncherDir) + 'scripts\.data\forzavice.json';
+  end;
+  CfgFile := CfgDir + '\companion-config.json';
+  Body := '{' + #13#10
+    + '  "launcher_dir": "' + JsonEscape(RemoveBackslashUnlessRoot(LauncherDir)) + '",' + #13#10
+    + '  "game_dir": "' + JsonEscape(RemoveBackslashUnlessRoot(GameDir)) + '",' + #13#10
+    + '  "engine": "' + EngineName + '",' + #13#10
+    + '  "storage_path": "' + JsonEscape(StoragePath) + '"' + #13#10
+    + '}' + #13#10;
+  SaveStringToFile(CfgFile, UTF8Encode(Body), False);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   Rac, G, Gd: string;
@@ -826,6 +869,9 @@ begin
     if not FileExists(Gd) then
       SaveStringToFile(Gd, UTF8Encode(G), False);
   end;
+
+  { Always write companion-config.json so ForzaVICE Companion knows exact launcher & game paths }
+  WriteCompanionConfig(Rac, G);
 end;
 
 function InitializeUninstall(): Boolean;

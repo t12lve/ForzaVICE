@@ -179,16 +179,27 @@ T.test("AppPhone 3D handset RT stays strictly <= 320 sprites across all 4 tabs a
     local ch1_count = #AppPhone.get_rows_for_test()
     local saw_vip = false
     local saw_pink_rabbit = false
-    for _, row in AppPhone.get_rows_for_test() do
+    local saw_amnesia = false
+    local rows_ch1 = AppPhone.get_rows_for_test()
+    for _, row in rows_ch1 do
         if string.find(row.label, "Vakco", 1, true) or string.find(row.label, "t12lve", 1, true) then
             saw_vip = true
         end
         if string.find(row.label, "Pink Rabbit", 1, true) then
             saw_pink_rabbit = true
         end
+        if string.find(row.label, "Amnesia", 1, true) then
+            saw_amnesia = true
+        end
     end
     T.equal(saw_vip, true)
     T.equal(saw_pink_rabbit, true)
+    T.equal(saw_amnesia, true)
+    -- Row 1 is the 2-subtab selector (Total Score / Best Chain)
+    T.equal(rows_ch1[1].kind, "choice")
+    T.equal(rows_ch1[1].step_count, 2)
+    T.truthy(string.find(rows_ch1[#rows_ch1].label, "Kushamne", 1, true) ~= nil)
+    T.equal(rows_ch1[#rows_ch1].detail, "12")
     Engine.set_chapter(4)
     AppPhone.step(0.016, Engine.snapshot, Engine)
     T.truthy(#AppPhone.get_rows_for_test() > ch1_count)
@@ -287,4 +298,36 @@ T.test("Juice.preload() warms all 20 Lumina WAV cues once cleanly without crashi
     local n2 = Juice.preload(Engine.snapshot)
     T.truthy(n1 >= 0)
     T.equal(n2, 0)
+end)
+
+T.test("Police pursuit mode switches HUD to red/blue strobe and applies x1.5 multiplier", function()
+    local Hud = require("forzavice/hud")
+    local RingCanvas = require("forzavice/ring_canvas")
+    local Engine = require("forzavice/scoring")
+    Engine.init()
+    Engine.debug_inject_event("set_in_vehicle", { in_vehicle = true })
+    Engine.debug_inject_event("chain_boost", { points = 2500 }) -- base mult x3.0
+    T.near(Engine.snapshot.multiplier, 3.0, 1e-4)
+    T.equal(Engine.snapshot.in_pursuit, false)
+
+    -- Enter police chase: multiplier immediately becomes x4.5 (3.0 * 1.5)
+    Engine.debug_inject_event("pursuit", { wanted = 3 })
+    T.equal(Engine.snapshot.in_pursuit, true)
+    T.equal(Engine.snapshot.wanted_level, 3)
+    T.near(Engine.snapshot.multiplier, 4.5, 1e-4)
+    T.near(Engine.snapshot.max_multiplier, 7.5, 1e-4)
+
+    -- Verify red/blue strobe phases alternate cleanly and HUD/RingCanvas render with zero errors
+    local r1, _ = RingCanvas.police_strobe(0.10)
+    local r2, _ = RingCanvas.police_strobe(0.45)
+    T.equal(r1, true)
+    T.equal(r2, false)
+    RingCanvas.step(0.06, Engine.snapshot)
+    Hud.step_queue(0.016, Engine.snapshot)
+    Hud.draw(Engine.snapshot)
+
+    -- Exit chase: multiplier drops back to x3.0
+    Engine.debug_inject_event("pursuit", { wanted = 0, clear = true })
+    T.equal(Engine.snapshot.in_pursuit, false)
+    T.near(Engine.snapshot.multiplier, 3.0, 1e-4)
 end)

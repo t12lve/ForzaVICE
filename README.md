@@ -1,8 +1,16 @@
-# ForzaVICE v2.1.2
+# ForzaVICE v2.2.0
 
 Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pour **GTA VI** (solo hors ligne, via [VISE](https://github.com/letilav0/VISE)).
 
 *[English version → README.en.md](README.en.md)*
+
+## Nouveautés v2.2.0
+
+- **Mode Poursuite Police (HUD gyrophare Rouge & Bleu + Multiplicateur `×1.5`)** : dès que vous avez un niveau de recherche, tout le HUD bascule du jaune Forza vers un **stroboscope LED Rouge/Bleu en contre-phase** (badge multiplicateur, liseré de décompte opposé, score flottant, capsules et bannières — zéro stutter, zéro reconstruction de police) avec un **bonus multiplicateur `×1.5`** (jusqu'à `×7.5` / `×9.0` et `×18.0` en Chanson de Prouesse !).
+- **Classement saisonnier Top 100 en ligne (100 % opt-in)** : application optionnelle **`ForzaVICE-Companion.exe`** en **Rust natif** (zéro WebView, design Horizon identique au téléphone en jeu) — reset global mensuel le 1er à `00:00 UTC`, **2 onglets** (*Score total* et *Meilleure chaîne*), **`#101 Kushamne (12)`** toujours dernier sans réduire le Top 100 réel, et sceau d'intégrité SHA-256 anti-édition manuelle.
+- **2 nouveaux VIP locaux** : **`Amnesia`** et **`Kushamne`** (toujours dernier avec `12` quoi qu'il arrive).
+- **Saisons mensuelles sans perte de progression** : les 6 Atouts et records All-Time restent intacts ; les compteurs mensuels repartent automatiquement à zéro au 1er du mois UTC.
+- **Conformité RGPD & contact confidentiel** : opt-in désactivé par défaut (18+), export JSON, renommage et suppression en 1 clic dans le Companion, pages [Confidentialité](https://t12lve.github.io/ForzaVICE/fr/PRIVACY.html), [CGU](https://t12lve.github.io/ForzaVICE/fr/TERMS.html) et [Contact](https://t12lve.github.io/ForzaVICE/fr/contact.html).
 
 ## Nouveautés v2.1.2
 
@@ -38,14 +46,15 @@ Mod **Chaîne de prouesses & HUD multiplicateur** fidèle à *Forza Horizon* pou
   | 2e Chance *(1 crash absorbé / chaîne)* | `2 000 000` | `130 000` |
   | Chanson de Prouesse ×2 | `3 500 000` | `180 000` |
   | Légende de Vice | `6 000 000` | `250 000` |
-- **Classement sans spoiler (lecture seule stricte)** : vrais personnages de la campagne GTA VI débloqués dynamiquement selon votre chapitre (lu **une seule fois au démarrage, zéro écriture dans vos sauvegardes**) + 5 pilotes VIP toujours visibles (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Octet`**).
+- **Classement sans spoiler (lecture seule stricte)** : vrais personnages de la campagne GTA VI débloqués dynamiquement selon votre chapitre (lu **une seule fois au démarrage, zéro écriture dans vos sauvegardes**) + 7 pilotes VIP toujours visibles (**`t12lve`**, **`Vakco`**, **`Sw3tch`**, **`Pink Rabbit`**, **`Amnesia`**, **`Octet`**, et **`Kushamne`** toujours dernier à `12`).
+- **2 onglets Pilotes + Companion Rust natif optionnel** : bascule *Score total* / *Meilleure chaîne* dans le téléphone Horizon et dans `ForzaVICE-Companion.exe` (Top 100 saisonnier opt-in, zéro modification de la physique, zéro écriture dans vos sauvegardes `.sav` — les scores vivent dans `scripts\.data\forzavice.json`).
   - *Chap. 1* : Lucia Caminos, Jason Duval, Brian Heder, Cal Hampton
   - *Chap. 2* : Dre'Quan Priest, Lori Heder
   - *Chap. 3* : Boobie Ike, Bae-Luxe, Roxy, Raul Bautista
   - *Chap. 4* : Shanese
 - **Application native « Horizon » sur le véritable écran 3D du smartphone (`690×1206` render target)** : rendu directement sur la vitre 3D du téléphone (aucun overlay 2D !), compatibilité `More App Slots` via `phone_clone_pool`, **invites de navigation natives en bas à droite**, mode sombre permanent (`#121317`) avec dégradé sombre animé, **logo `ForzaVICE` animé**, 4 onglets (*Résumé*, *Atouts*, *Pilotes*, *Réglages*) et sélecteurs crantés (*menu cranté*) pour la touche du mod, la langue et le volume SFX.
 - **Audio Lumina SFX (MIT)** : 13 effets de score + **7 micro-sons tactiles d'interface** (désactivables dans *Réglages*), volume par défaut réglé à **`16 %`** (7 crans : `0 / 8 / 16 / 30 / 50 / 75 / 100 %`).
-- **Zéro app compagnon, zéro modification de la physique, zéro écriture dans vos sauvegardes** (les scores vivent dans `scripts\.data\forzavice.json`).
+- **Hors-ligne par défaut, zéro modification de la physique, zéro écriture dans vos sauvegardes `.sav`** (les scores vivent dans `scripts\.data\forzavice.json` ; le Companion en ligne est strictement optionnel et opt-in).
 
 ## Installation
 

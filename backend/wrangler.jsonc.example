@@ -1,0 +1,24 @@
+{
+  // Template configuration for Cloudflare Workers Free + D1 Free ($0/month).
+  // Never commit real email addresses or ADMIN_SECRET here; set them as Cloudflare Secrets.
+  "name": "forzavice-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "forzavice-leaderboard",
+      "database_id": "55cd9bff-62d1-4bf6-af60-598bcb62f46d"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "CONTACT_EMAIL",
+      "destination_address": "SET_VIA_PRIVATE_CONFIG"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 3 2 * *"]
+  }
+}

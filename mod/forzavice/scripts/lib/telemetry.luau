@@ -100,6 +100,8 @@ export type Sample = {
     clock_str: string,
     phone_state: number,
     ped_phone_active: boolean,
+    wanted_level: number,
+    in_pursuit: boolean,
     story_chapter: number,
     chapter_latched: boolean,
 }
@@ -113,7 +115,10 @@ local last_track_hash = 0
 local has_track_init = false
 local pool_accum_s = 1.0 -- force immediate scan on first vehicle tick
 local road_accum_s = 1.0
+local wanted_accum_s = 1.0
 local cached_on_road = true
+local cached_wanted_level = 0
+local cached_in_pursuit = false
 local cached_nearby: { NearbyVehicle } = {}
 local dim_cache: { [string]: { half_len: number, half_wid: number } } = {}
 local dim_cache_count = 0
@@ -546,6 +551,8 @@ function Telemetry.empty_sample(): Sample
         clock_str = "16:30",
         phone_state = -1,
         ped_phone_active = false,
+        wanted_level = 0,
+        in_pursuit = false,
         story_chapter = 1,
         chapter_latched = false,
     }
@@ -560,7 +567,10 @@ function Telemetry.reset()
     has_track_init = false
     pool_accum_s = 1.0
     road_accum_s = 1.0
+    wanted_accum_s = 1.0
     cached_on_road = true
+    cached_wanted_level = 0
+    cached_in_pursuit = false
     cached_nearby = {}
     dim_cache = {}
     dim_cache_count = 0
@@ -778,6 +788,32 @@ function Telemetry.read(dt: number): Sample
 
     local ok_pi, p_idx = pcall(vise.native.call, "PLAYER::GET_PLAYER_INDEX", "->i32")
     local player_idx = if ok_pi and type(p_idx) == "number" then p_idx else 0
+
+    -- Police pursuit / wanted level detection throttled at 4 Hz (zero stutter, read-only)
+    wanted_accum_s += safe_dt
+    if switched or wanted_accum_s >= 0.25 then
+        wanted_accum_s = 0.0
+        local wl = 0
+        local ok_wl, raw_wl = pcall(vise.native.call, "PLAYER::GET_PLAYER_WANTED_LEVEL", "i32->i32", player_idx)
+        if ok_wl and type(raw_wl) == "number" and raw_wl > 0 then
+            wl = math.floor(raw_wl)
+        else
+            local ok_wg, is_gt = call_bool("PLAYER::IS_PLAYER_WANTED_LEVEL_GREATER", "i32,i32->b", player_idx, 0)
+            if ok_wg and is_gt then
+                wl = 1
+            else
+                local ok_ws, w_score = pcall(vise.native.call, "LAW::GET_WANTED_SCORE", "i32->i32", player_idx)
+                if ok_ws and type(w_score) == "number" and w_score > 0 then
+                    wl = 1
+                end
+            end
+        end
+        cached_wanted_level = wl
+        cached_in_pursuit = (wl > 0)
+    end
+    s.wanted_level = cached_wanted_level
+    s.in_pursuit = cached_in_pursuit
+
     local ok_pav, pav_ms = pcall(vise.native.call, "PLAYER::GET_TIME_SINCE_PLAYER_DROVE_ON_PAVEMENT", "i32->i32", player_idx)
     if ok_pav and type(pav_ms) == "number" and pav_ms >= 0 then
         s.time_since_pavement_ms = pav_ms

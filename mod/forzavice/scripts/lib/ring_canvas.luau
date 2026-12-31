@@ -18,10 +18,12 @@ local SKEW = 0.19438 -- tan(11 deg): authentic Forza Horizon italic badge slant
 local BORDER_IN = 0.0
 local BORDER_OUT = 4.0
 
--- Authentic Forza Horizon palette (zero pink/cyan/blue/purple)
+-- Authentic Forza Horizon palette + Police Pursuit red/blue strobe palette
 local YEL_R, YEL_G, YEL_B = 246.0, 219.0, 18.0   -- #F6DB12
 local CHAR_R, CHAR_G, CHAR_B = 18.0, 19.0, 22.0  -- #121316
 local RED_R, RED_G, RED_B = 230.0, 46.0, 45.0    -- #E62E2D
+local POL_R_R, POL_R_G, POL_R_B = 242.0, 36.0, 43.0  -- #F2242B siren red
+local POL_B_R, POL_B_G, POL_B_B = 20.0, 122.0, 255.0 -- #147AFF siren blue
 
 local canvas_id: number? = nil
 local pixels: buffer = buffer.create(W * H * 4)
@@ -31,7 +33,8 @@ local perim_lut: buffer = buffer.create(W * H * 2) -- perimeter u in 0..65535 cl
 local built_lut = false
 local fill_indices: { number } = {}
 local border_indices: { number } = {}
-local last_blink = -1.0
+local last_fill_key = -1
+local last_pursuit = false
 local accum_s = 0.0
 local anim_t = 0.0
 local bounce_val = 0.0
@@ -179,27 +182,58 @@ function RingCanvas.aspect(): number
     return W / H
 end
 
-local function rasterize(ratio: number, urgent: boolean, t: number)
+-- Shared police LED strobe phase: returns (is_red: boolean, flash_boost: number [0..1])
+-- Crisp double-flash per side (0.68 s full cycle): Red-Red -> Blue-Blue.
+function RingCanvas.police_strobe(t: number?): (boolean, number)
+    local period = 0.68
+    local p = ((t or anim_t) % period) / period
+    local is_red = p < 0.5
+    local half_p = if is_red then (p * 2.0) else ((p - 0.5) * 2.0)
+    -- Double LED pulse within each half-cycle (crisp, readable, zero blur)
+    local boost = if (half_p < 0.22) or (half_p >= 0.36 and half_p < 0.62) then 1.0 else 0.72
+    return is_red, boost
+end
+
+local function rasterize(ratio: number, urgent: boolean, pursuit: boolean, t: number)
     local clamped = math.clamp(ratio, 0.0, 1.0)
     local tip_u = math.floor(clamped * 65535.0 + 0.5)
 
-    -- Rapid warning blink in final 1.2 s (subtle yellow -> motorsport red pulse)
-    local blink = 0.0
-    if urgent and clamped > 0.001 then
-        blink = if math.sin(t * 22.0) > 0.0 then 1.0 else 0.0
-    end
+    local fill_r, fill_g, fill_b = YEL_R, YEL_G, YEL_B
+    local trace_r, trace_g, trace_b = YEL_R, YEL_G, YEL_B
+    local fill_key = 0
 
-    local fill_r = YEL_R + (RED_R - YEL_R) * blink * 0.85
-    local fill_g = YEL_G + (RED_G - YEL_G) * blink * 0.85
-    local fill_b = YEL_B + (RED_B - YEL_B) * blink * 0.85
+    if pursuit then
+        local is_red, _ = RingCanvas.police_strobe(t)
+        if is_red then
+            -- Siren red fill + opposite electric blue countdown perimeter
+            fill_r, fill_g, fill_b = POL_R_R, POL_R_G, POL_R_B
+            trace_r, trace_g, trace_b = POL_B_R, POL_B_G, POL_B_B
+            fill_key = 10
+        else
+            -- Siren blue fill + opposite siren red countdown perimeter
+            fill_r, fill_g, fill_b = POL_B_R, POL_B_G, POL_B_B
+            trace_r, trace_g, trace_b = POL_R_R, POL_R_G, POL_R_B
+            fill_key = 11
+        end
+    else
+        -- Rapid warning blink in final 1.2 s (subtle yellow -> motorsport red pulse)
+        local blink = 0.0
+        if urgent and clamped > 0.001 then
+            blink = if math.sin(t * 22.0) > 0.0 then 1.0 else 0.0
+        end
+        fill_r = YEL_R + (RED_R - YEL_R) * blink * 0.85
+        fill_g = YEL_G + (RED_G - YEL_G) * blink * 0.85
+        fill_b = YEL_B + (RED_B - YEL_B) * blink * 0.85
+        fill_key = if blink > 0.5 then 1 else 0
+    end
 
     local sl = sdf_lut
     local pl = perim_lut
     local p_buf = pixels
 
-    -- 1) Inner solid skewed fill: only repaint when blink color actually changes (first draw or urgent flash)
-    if blink ~= last_blink then
-        last_blink = blink
+    -- 1) Inner solid skewed fill: only repaint when discrete color key changes (~3 Hz in pursuit, 0 Hz normally!)
+    if fill_key ~= last_fill_key then
+        last_fill_key = fill_key
         for i = 1, #fill_indices do
             local idx = fill_indices[i]
             local sd = (buffer.readu16(sl, idx * 2) - 32768) * 0.0625
@@ -240,9 +274,9 @@ local function rasterize(ratio: number, urgent: boolean, t: number)
                 local dist_tip = tip_u - pu
                 local tip_glow = math.clamp(1.0 - dist_tip / 2800.0, 0.0, 1.0)
                 local head_aa = math.clamp(dist_tip / 450.0, 0.0, 1.0)
-                local ar = YEL_R + (255.0 - YEL_R) * tip_glow
-                local ag = YEL_G + (255.0 - YEL_G) * tip_glow
-                local ab = YEL_B + (255.0 - YEL_B) * tip_glow
+                local ar = trace_r + (255.0 - trace_r) * tip_glow
+                local ag = trace_g + (255.0 - trace_g) * tip_glow
+                local ab = trace_b + (255.0 - trace_b) * tip_glow
                 local aa = 255.0 * bc * (0.45 + 0.55 * head_aa)
                 local sa = aa / 255.0
                 local da = tr_a / 255.0
@@ -309,19 +343,23 @@ function RingCanvas.step(dt: number, snap: any)
 
     local ratio = snap.timer_ratio or 0.0
     local urgent = snap.timer_urgent == true
+    local pursuit = snap.in_pursuit == true
 
     local need = dirty
         or math.abs(ratio - last_ratio) > 0.004
         or urgent ~= last_urgent
+        or pursuit ~= last_pursuit
         or urgent
+        or pursuit
     if not need then
         return
     end
     dirty = false
     last_ratio = ratio
     last_urgent = urgent
+    last_pursuit = pursuit
 
-    rasterize(ratio, urgent, anim_t)
+    rasterize(ratio, urgent, pursuit, anim_t)
     pcall(vise.ui.canvas_update, canvas_id, pixels)
 end
 
@@ -331,7 +369,14 @@ local function draw_fallback(ui: any, cx: number, cy: number, w: number, h: numb
     local y = cy - h * 0.5
     local ratio = math.clamp(snap.timer_ratio or 0, 0, 1)
     local urgent = snap.timer_urgent == true
-    local r, g, b = if urgent then 0.90 else 0.96, if urgent then 0.18 else 0.86, if urgent then 0.18 else 0.07
+    local pursuit = snap.in_pursuit == true
+    local r, g, b = 0.96, 0.86, 0.07
+    if pursuit then
+        local is_red, _ = RingCanvas.police_strobe(anim_t)
+        if is_red then r, g, b = 0.95, 0.14, 0.17 else r, g, b = 0.08, 0.48, 1.00 end
+    elseif urgent then
+        r, g, b = 0.90, 0.18, 0.18
+    end
     ui.draw_rect(x, y, w, h, r, g, b, 0.98, 4)
     ui.draw_rect(x, y + h - 3, w, 3, 0.07, 0.07, 0.09, 0.55, 0)
     ui.draw_rect(x, y + h - 3, w * ratio, 3, 1.0, 1.0, 1.0, 0.95, 0)

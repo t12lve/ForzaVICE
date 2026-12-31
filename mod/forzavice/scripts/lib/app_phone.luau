@@ -126,6 +126,8 @@ local evt_buf = buffer.create(32)
 -- UI state
 local tab_selected = { 1, 1, 1, 1 }
 local tab_scroll = { 0, 0, 0, 0 }
+local board_subtab = 1 -- 1 = Total Score, 2 = Best Chain
+local board_use_online = true -- prefers synced online Top 100 + #101 Kushamne when available
 local rows_cache: { any } = {}
 local last_sig = ""
 local anim_t = 0.0
@@ -779,15 +781,82 @@ local function build_rows(snap: any, engine: any): { any }
             })
         end
     elseif AppPhone.tab == 3 then
-        for i = 1, #board do
-            local e = board[i]
+        local online = snap and snap.online_board
+        local has_online = type(online) == "table" and type(online.total) == "table" and type(online.chain) == "table"
+        local show_online = has_online and board_use_online
+        local mode_lbl = if board_subtab == 2 then Words.get(lang, "board_chain") else Words.get(lang, "board_total")
+        table.insert(out, {
+            kind = "choice",
+            label = Words.get(lang, "board_mode"),
+            detail = mode_lbl,
+            step_idx = board_subtab,
+            step_count = 2,
+            on_select = function()
+                board_subtab = if board_subtab == 1 then 2 else 1
+                last_sig = ""
+                emit_ui_sfx("ui_step", engine)
+            end,
+            on_adjust = function(d: number)
+                if d ~= 0 then
+                    board_subtab = if board_subtab == 1 then 2 else 1
+                    last_sig = ""
+                    emit_ui_sfx("ui_step", engine)
+                end
+            end,
+        })
+        if has_online then
+            local src_lbl = if show_online
+                then (Words.get(lang, "board_online") .. " " .. tostring(online.season_id or ""))
+                else Words.get(lang, "board_local")
             table.insert(out, {
-                kind = "rank",
-                label = string.format("%d. %s", e.rank or i, tostring(e.name or e.tag or "Driver")),
-                detail = format_int(e.total_score or e.score or 0),
-                is_player = e.is_player == true,
-                is_vip = e.is_vip == true,
+                kind = "choice",
+                label = Words.get(lang, "tab_board"),
+                detail = src_lbl,
+                step_idx = if show_online then 1 else 2,
+                step_count = 2,
+                on_select = function()
+                    board_use_online = not board_use_online
+                    last_sig = ""
+                    emit_ui_sfx("ui_step", engine)
+                end,
+                on_adjust = function(d: number)
+                    if d ~= 0 then
+                        board_use_online = not board_use_online
+                        last_sig = ""
+                        emit_ui_sfx("ui_step", engine)
+                    end
+                end,
             })
+        end
+
+        if show_online then
+            local list = if board_subtab == 2 then online.chain else online.total
+            local my_name = type(online.player_name) == "string" and string.lower(online.player_name) or ""
+            for i = 1, #list do
+                local e = list[i]
+                local dname = tostring(e.display_name or e.name or "Driver")
+                local is_me = my_name ~= "" and string.lower(dname) == my_name
+                table.insert(out, {
+                    kind = "rank",
+                    label = string.format("%d. %s", tonumber(e.rank) or i, dname),
+                    detail = format_int(tonumber(e.score) or 0),
+                    is_player = is_me,
+                    is_vip = e.is_vip == true,
+                })
+            end
+        else
+            local local_list = if board_subtab == 2 and type(snap.leaderboard_chain) == "table" then snap.leaderboard_chain else board
+            for i = 1, #local_list do
+                local e = local_list[i]
+                local val = if board_subtab == 2 then (e.best_chain or e.score or 0) else (e.total_score or e.score or 0)
+                table.insert(out, {
+                    kind = "rank",
+                    label = string.format("%d. %s", e.rank or i, tostring(e.name or e.tag or "Driver")),
+                    detail = format_int(val),
+                    is_player = e.is_player == true,
+                    is_vip = e.is_vip == true,
+                })
+            end
         end
     else
         local key_list = if snap and type(snap.toggle_keys) == "table" then snap.toggle_keys else DEFAULT_TOGGLE_KEYS
@@ -922,8 +991,10 @@ local function make_sig(snap: any): string
             ps ..= (if p.unlocked then "1" else "0") .. (if p.enabled then "1" else "0")
         end
     end
-    return string.format("%d:%s:%s:%s:%s:%d:%s:%d:%d:%d:%d:%s:%d",
+    return string.format("%d:%d:%d:%s:%s:%s:%s:%d:%s:%d:%d:%d:%d:%s:%d:%s",
         AppPhone.tab,
+        board_subtab,
+        if board_use_online then 1 else 0,
         tostring(snap and snap.enabled),
         tostring(snap and snap.lang),
         tostring(snap and snap.toggle_key),
@@ -935,7 +1006,8 @@ local function make_sig(snap: any): string
         if snap and snap.rumble then 1 else 0,
         tonumber(snap and snap.story_chapter) or 1,
         ps,
-        snap and snap.leaderboard and #snap.leaderboard or 0
+        snap and snap.leaderboard and #snap.leaderboard or 0,
+        tostring(snap and snap.online_board and snap.online_board.updated_at or 0)
     )
 end
 
